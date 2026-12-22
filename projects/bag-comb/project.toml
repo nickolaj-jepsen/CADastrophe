@@ -1,0 +1,81 @@
+# Metadata for the gallery site and release pipeline. `scad validate bag-comb`.
+
+[project]
+title = "Bag comb"
+description = "Strip of snap slots that zip-ties to a perforated steel panel and holds big 50-80 l bags by a bunched corner"
+status = "wip"
+printed = false
+tags = ["storage", "bags", "perforated-panel", "zip-tie"]
+
+[print]
+material = "PETG"
+layer_height_mm = 0.2
+infill = "40%"
+walls = 5
+supports = false
+orientation = "as exported: shelf underside on the bed, back plate leaning 12° over it, so layers run along the fingers"
+notes = "Print the coupon first and set `neck` to the throat that grips your bags. The tie windows bridge ~20 mm; no supports needed."
+max_bed = [256, 256, 256]
+
+# Flat grip test: three throats, narrowest at the clipped corner.
+[[parts]]
+name = "coupon"
+defines = ['part="coupon"']
+expect_bodies = 1
+expect_z0 = true
+max_overhang_area = 1
+max_bed = [256, 256, 256]
+
+# Render-only: two strips tied to the panel with bags in every other slot.
+[[parts]]
+name = "assembly"
+defines = ['part="assembly"']
+render_only = true
+
+# euler -6 = the four tie windows and nothing else open or closed up.
+[[checks]]
+name = "default"
+expect_bodies = 1
+expect_euler = -6
+expect_z0 = true
+max_overhang_area = 360
+
+[[checks]]
+name = "collide"
+defines = ['part="collide"']
+expect_empty = true
+
+[[sweeps]]
+name = "slots"
+var = "slots"
+values = [2, 4, 5, 7]
+expect_bodies = 1
+expect_z0 = true
+max_bed = [256, 256, 256]
+
+[[sweeps]]
+name = "neck"
+var = "neck"
+values = [2, 3, 5.5]
+expect_bodies = 1
+expect_z0 = true
+
+[[sweeps]]
+name = "tilt"
+var = "tilt"
+values = [0, 6, 20]
+expect_bodies = 1
+expect_z0 = true
+
+# The panel's hole spacing is unmeasured: strips must mount across the range.
+[[sweeps]]
+name = "hole-spacing"
+var = "mesh_p"
+values = [12, 13, 16, 20]
+defines = ['part="collide"']
+expect_empty = true
+
+[[bom]]
+name = "Zip tie, 4.8 × 200 mm (strip → panel)"
+qty = 2
+spec = "per strip; one through each pair of windows and two holes in the panel"

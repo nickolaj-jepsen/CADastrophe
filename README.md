@@ -61,6 +61,7 @@ mounted on `OPENSCADPATH` automatically.
 ## Projects
 
 <!-- projects:start -->
+- **[bag-comb](projects/bag-comb/)** — Strip of snap slots that zip-ties to a perforated steel panel and holds big 50-80 l bags by a bunched corner
 - **[ebrake-bracket](projects/ebrake-bracket/)** — Gusseted L-bracket mounting a USB hall-effect handbrake to a GT Omega PRIME Lite 8040 side rail.
 - **[uniflag](projects/uniflag/)** — Three-body mount for a Pimoroni Cosmic Unicorn (32×32 LED matrix running the uniflag SimHub flag) on the outboard upright of a GT Omega PRIME Lite 8040 rig — screen yawed 25° toward the seat
 <!-- projects:end -->
