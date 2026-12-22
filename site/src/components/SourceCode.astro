@@ -1,0 +1,144 @@
+---
+/** Closed Source code appendix: Shiki-highlighted OpenSCAD source with line numbers and Copy. */
+import Icon from "./Icon.astro";
+import { highlightScad } from "../lib/markdown.ts";
+
+interface Props {
+  name: string;
+  code: string;
+  lines: number;
+}
+
+const { name, code, lines } = Astro.props;
+const highlighted = await highlightScad(code, name);
+---
+
+<details class="appendix" id="source">
+  <summary>
+    <h2>Source code</h2>
+  </summary>
+  <div class="listing">
+    <div class="listing-head">
+      <span class="path">
+        projects/{name}/{name}.scad, {lines} lines
+      </span>
+      <button type="button" class="text-btn copy-btn" data-js data-copy-source>
+        <Icon name="copy" />
+        <span data-copy-label>Copy</span>
+      </button>
+    </div>
+    <Fragment set:html={highlighted} />
+    <template data-raw-source>{code}</template>
+  </div>
+</details>
+
+<style>
+  .appendix {
+    margin-top: calc(6 * var(--u));
+  }
+
+  .appendix > summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    list-style: none;
+    cursor: pointer;
+    padding-top: calc(2 * var(--u));
+    background: linear-gradient(var(--rule-strong), var(--rule-strong)) top / 100% 1px no-repeat;
+  }
+
+  .appendix > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .appendix > summary h2 {
+    font-size: var(--fs-h2);
+    line-height: var(--l);
+    font-weight: 600;
+    color: var(--white);
+  }
+
+  .appendix > summary::after {
+    content: "+";
+    font-family: var(--mono);
+    font-size: var(--fs-code);
+    color: var(--text-2);
+  }
+
+  .appendix[open] > summary {
+    margin-bottom: calc(2 * var(--u));
+  }
+
+  .appendix[open] > summary::after {
+    content: "\2212";
+  }
+
+  .appendix > summary:hover h2 {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .listing-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--u) calc(2 * var(--u));
+    padding-bottom: var(--u);
+    font-family: var(--mono);
+    font-size: var(--fs-sm);
+    line-height: calc(3 * var(--u));
+    color: var(--text-3);
+  }
+
+  .listing-head .path {
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+
+  .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+  }
+
+  .copy-btn :global(.ic) {
+    vertical-align: 0;
+  }
+
+  .listing :global(pre) {
+    overflow-x: auto;
+    padding: calc(2 * var(--u));
+    background: var(--bg-alt) !important;
+    border: 1px solid var(--plate-edge);
+    font-size: var(--fs-code);
+    line-height: calc(3 * var(--u));
+    tab-size: 2;
+    scrollbar-color: var(--ui-hi) transparent;
+    scrollbar-width: thin;
+  }
+
+  .listing :global(code) {
+    counter-reset: ln;
+    display: block;
+    min-width: max-content;
+  }
+
+  .listing :global(.line::before) {
+    counter-increment: ln;
+    content: counter(ln);
+    display: inline-block;
+    width: 3ch;
+    margin-right: 2ch;
+    text-align: right;
+    color: var(--text-3);
+    user-select: none;
+  }
+
+  @media (forced-colors: active) {
+    .appendix > summary {
+      border-bottom: 1px solid CanvasText;
+    }
+  }
+</style>

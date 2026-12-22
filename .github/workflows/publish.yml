@@ -45,11 +45,21 @@ jobs:
             --title "Latest builds ($(date -u +%F))" \
             --notes "STL/3MF for every project, auto-built from ${GITHUB_SHA}. Download URLs under releases/download/latest/ are stable."
 
-      - name: Build gallery site
+      - name: Install gallery site dependencies
+        run: nix develop --command pnpm --dir site install --frozen-lockfile
+
+      - name: Check gallery site types, lint, and formatting
+        run: |
+          nix develop --command pnpm --dir site run check
+          nix develop --command pnpm --dir site run lint
+          nix develop --command pnpm --dir site run fmt:check
+
+      - name: Build gallery site (reusing Nix STL/3MF artifacts)
         env:
           SCAD_REPO: ${{ github.repository }}
+          SITE_BASE: /${{ github.event.repository.name }}
           LIBGL_ALWAYS_SOFTWARE: "1" # runners have no GPU; force Mesa llvmpipe
-        run: nix develop --command scad site
+        run: nix develop --command scad site --artifacts result
 
       - uses: actions/upload-pages-artifact@v3
         with:

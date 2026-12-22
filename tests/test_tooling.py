@@ -17,6 +17,7 @@ REPORT_PY = SCRIPTS_DIR / "geometry_report.py"
 DIAG_PY = SCRIPTS_DIR / "mesh_diag.py"
 META_PY = SCRIPTS_DIR / "project_meta.py"
 DOCS_PY = SCRIPTS_DIR / "bosl2_docs.py"
+SITE_ASSETS_PY = SCRIPTS_DIR / "site_assets.py"
 
 sys.path.insert(0, str(SCRIPTS_DIR))
 import project_meta  # noqa: E402
@@ -414,6 +415,112 @@ class TestScadCliEndToEnd(unittest.TestCase):
         self.assertEqual(r_diff.returncode, 0, r_diff.stderr + r_diff.stdout)
         self.assertIn("delta", r_diff.stdout)
         self.assertTrue((out / "fixture_diff.png").is_file())
+
+
+class TestSiteAssets(unittest.TestCase):
+    def _make_png(self, path):
+        path.write_bytes(
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+            b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\x0f\x00"
+            b"\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
+        )
+
+    def _make_project(self, root, name, *, status="wip", printed=False, multipart=False, with_outputs=True):
+        proj = root / "projects" / name
+        out = proj / "output"
+        out.mkdir(parents=True)
+        (proj / f"{name}.scad").write_text(
+            "// --- dims ---\n"
+            "size = 20; // overall width\n"
+            "module main() { cube(size); }\n"
+            "main();\n",
+            encoding="utf-8",
+        )
+        (proj / "README.md").write_text(f"# {name}\n\nNotes for {name}.\n", encoding="utf-8")
+        parts_toml = ""
+        if multipart:
+            parts_toml = (
+                '[[parts]]\nname = "cap"\ndefines = [\'part="cap"\']\n'
+                '[[parts]]\nname = "assembly"\ndefines = [\'part="assembly"\']\nrender_only = true\n'
+            )
+        (proj / "project.toml").write_text(
+            f'[project]\ntitle = "{name.title()}"\ndescription = "Test {name}."\n'
+            f'status = "{status}"\nprinted = {"true" if printed else "false"}\n'
+            f'tags = ["test"]\n[print]\nmaterial = "PETG"\nsupports = false\n{parts_toml}',
+            encoding="utf-8",
+        )
+        mesh = _box_at([20, 20, 10], z_min=0.0)
+        if with_outputs:
+            mesh.export(str(out / f"{name}.stl"))
+            (out / f"{name}.3mf").write_bytes(b"3mf-placeholder")
+            for view in ("iso", "front", "top", "right"):
+                self._make_png(out / f"{name}_{view}.png")
+            if multipart:
+                mesh.export(str(out / f"{name}-cap.stl"))
+                (out / f"{name}-cap.3mf").write_bytes(b"3mf-cap")
+                for view in ("iso", "front", "top", "right"):
+                    self._make_png(out / f"{name}-cap_{view}.png")
+                    self._make_png(out / f"{name}-assembly_{view}.png")
+        return mesh
+
+    def test_manifest_generation_and_artifacts_reuse(self):
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            mesh = self._make_project(tmp, "alpha-part", status="released", printed=True, multipart=False, with_outputs=False)
+            self._make_project(tmp, "beta-kit", status="wip", printed=False, multipart=True, with_outputs=True)
+
+            # Pre-built artifacts directory simulates Nix `result/`.
+            artifacts = tmp / "artifacts"
+            artifacts.mkdir()
+            mesh.export(str(artifacts / "alpha-part.stl"))
+            (artifacts / "alpha-part.3mf").write_bytes(b"prebuilt-3mf")
+            for view in ("iso", "front", "top", "right"):
+                self._make_png(tmp / "projects/alpha-part/output" / f"alpha-part_{view}.png")
+
+            manifest_path = tmp / "site/.generated/manifest.json"
+            res = _run_py(
+                SITE_ASSETS_PY,
+                "--root", str(tmp),
+                "--manifest", str(manifest_path),
+                "--artifacts", str(artifacts),
+                "--skip-render",
+            )
+            self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
+            self.assertTrue((tmp / "projects/alpha-part/output/alpha-part.stl").is_file())
+            self.assertEqual((tmp / "projects/alpha-part/output/alpha-part.3mf").read_bytes(), b"prebuilt-3mf")
+
+            data = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(data["siteTitle"], "CADastrophe")
+            self.assertIsNone(data["repo"])
+            names = [p["name"] for p in data["projects"]]
+            self.assertEqual(names, ["alpha-part", "beta-kit"])
+
+            alpha, beta = data["projects"]
+            self.assertTrue(alpha["printed"])
+            self.assertEqual(alpha["primary"]["downloads"]["primary"]["url"], "models/alpha-part.3mf")
+            self.assertEqual(alpha["primary"]["downloads"]["primary"]["size"], "12 B")
+            self.assertEqual(alpha["params"][0]["name"], "size")
+            self.assertEqual(beta["stages"][0]["kind"], "assembly")
+            self.assertEqual(beta["stages"][1]["kind"], "plate")
+            self.assertEqual(beta["stages"][2]["kind"], "part")
+            self.assertIn("parts", [t["id"] for t in beta["toc"]])
+            self.assertIn("source", [t["id"] for t in beta["toc"]])
+
+            # With --repo, download URLs target the rolling GitHub release.
+            manifest_repo = tmp / "site/.generated/manifest-repo.json"
+            res_r = _run_py(
+                SITE_ASSETS_PY,
+                "--root", str(tmp),
+                "--manifest", str(manifest_repo),
+                "--skip-render",
+                "--repo", "owner/CADastrophe",
+            )
+            self.assertEqual(res_r.returncode, 0, res_r.stderr + res_r.stdout)
+            data_r = json.loads(manifest_repo.read_text(encoding="utf-8"))
+            self.assertEqual(
+                data_r["projects"][0]["primary"]["downloads"]["primary"]["url"],
+                "https://github.com/owner/CADastrophe/releases/download/latest/alpha-part.3mf",
+            )
 
 
 if __name__ == "__main__":

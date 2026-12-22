@@ -22,3 +22,18 @@ jobs:
         run: nix flake check -L
       - name: Validate project metadata
         run: nix run . -- validate --all
+
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v27
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install gallery site dependencies
+        run: nix develop --command pnpm --dir site install --frozen-lockfile
+      - name: Check gallery site types, lint, and formatting
+        run: |
+          nix develop --command pnpm --dir site run check
+          nix develop --command pnpm --dir site run lint
+          nix develop --command pnpm --dir site run fmt:check

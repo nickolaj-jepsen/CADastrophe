@@ -1,0 +1,479 @@
+---
+/**
+ * Unified visual inspection stage: static studio renders driven by pure-CSS
+ * radio buttons (works with zero JS), plus a shared on-demand locally bundled
+ * Three.js 3MF/STL viewer and lightbox.
+ */
+import Icon from "./Icon.astro";
+import { projectAsset, type Project } from "../lib/manifest.ts";
+
+interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+const stages = project.stages;
+const defaultStl = projectAsset(project.name, project.primary.stl);
+const defaultModel = projectAsset(project.name, project.primary.model ?? project.primary.stl);
+const defaultMaxBed = project.primary.maxBed?.join(",") ?? "";
+const stageRules = [
+  ...(stages.length > 1
+    ? stages.flatMap((st) => [
+        `.stage:has(input[name="stage"][value="${st.id}"]:not(:checked)) .stage-group[data-stage-id="${st.id}"]{display:none}`,
+        `.stage:has(input[name="stage"][value="${st.id}"]:not(:checked)) .stage-thumbs[data-stage-id="${st.id}"]{display:none}`,
+      ])
+    : []),
+  ...stages.flatMap((st) =>
+    st.images.length > 1
+      ? st.images.map(
+          (img) =>
+            `.stage:has(input[name="view-${st.id}"][value="${img.view}"]:not(:checked)) .stage-group[data-stage-id="${st.id}"] .stage-img[data-view="${img.view}"]{display:none}`,
+        )
+      : [],
+  ),
+].join("");
+---
+
+{stages.length > 0 && (
+  <section
+    class="stage"
+    aria-label={`${project.title} views`}
+    data-stage
+    data-default-stl={defaultStl}
+    data-default-model={defaultModel}
+    data-default-max-bed={defaultMaxBed}
+    data-default-label={project.primary.label}
+  >
+    <div class="stage-bar">
+      {stages.length > 1 ? (
+        <div class="pick" role="radiogroup" aria-label="View">
+          {stages.map((st, i) => (
+            <label>
+              <input
+                type="radio"
+                name="stage"
+                value={st.id}
+                data-stl={st.stl ? projectAsset(project.name, st.stl) : ""}
+                data-model={
+                  st.model ? projectAsset(project.name, st.model) : st.stl ? projectAsset(project.name, st.stl) : ""
+                }
+                data-max-bed={st.maxBed?.join(",") ?? ""}
+                data-label={st.label}
+                checked={i === 0}
+              />
+              {st.label}
+            </label>
+          ))}
+        </div>
+      ) : (
+        <span class="sc stage-label">Views</span>
+      )}
+      <button type="button" class="stage-3d-btn" data-js data-toggle-3d aria-pressed="false">
+        <Icon name="cube" />
+        <span>3D</span>
+      </button>
+    </div>
+
+    <div class="stage-viewport">
+      {stages.map((st, si) => (
+        <div
+          class="stage-group"
+          data-stage-id={st.id}
+          data-stl={st.stl ? projectAsset(project.name, st.stl) : ""}
+          data-label={st.label}
+        >
+          {st.images.map((img, ii) => {
+            const src = projectAsset(project.name, img.src);
+            return (
+              <a class="stage-img" href={src} data-view={img.view} data-caption={`${st.label}, ${img.view}`}>
+                <img
+                  src={src}
+                  alt={`${project.title}, ${st.label.toLowerCase()} ${img.view}`}
+                  loading={si === 0 && ii === 0 ? "eager" : "lazy"}
+                  decoding="async"
+                />
+              </a>
+            );
+          })}
+        </div>
+      ))}
+      <div class="viewer" data-viewer hidden>
+        <noscript>
+          <p>The 3D view needs JavaScript.</p>
+        </noscript>
+      </div>
+    </div>
+
+    <div class="stage-tools" data-3d-tools hidden>
+      <div class="clip-controls">
+        <span class="tools-label mono">Section</span>
+        <div class="pick pick-sm" role="radiogroup" aria-label="Cross-section axis">
+          <label>
+            <input type="radio" name="clip-axis" value="off" checked />
+            Off
+          </label>
+          <label>
+            <input type="radio" name="clip-axis" value="z" />Z
+          </label>
+          <label>
+            <input type="radio" name="clip-axis" value="x" />X
+          </label>
+          <label>
+            <input type="radio" name="clip-axis" value="y" />Y
+          </label>
+        </div>
+        <input type="range" class="clip-range" data-clip-range step="0.5" aria-label="Section plane position" hidden />
+        <span class="clip-val mono" data-clip-value hidden></span>
+      </div>
+      <button type="button" class="tool-btn" data-bed-3d aria-pressed="false" hidden>
+        Bed
+      </button>
+    </div>
+
+    <div class="stage-caption">
+      <span data-stage-caption>
+        {stages[0]?.label}
+        {stages[0]?.images[0] ? `, ${stages[0].images[0].view}` : ""}
+      </span>
+      <span class="stage-caption-actions">
+        <span class="stage-hint mono" data-hint-static>
+          ←/→ views · 3 for 3D
+        </span>
+        <span class="stage-hint mono" data-hint-3d hidden>
+          drag orbit · scroll zoom · r reset
+        </span>
+        <button type="button" class="text-btn expand-stage-btn" data-js data-expand-stage>
+          <Icon name="expand" />
+          <span>Expand</span>
+        </button>
+        <button type="button" class="text-btn reset-3d-btn" data-reset-3d hidden>
+          <Icon name="reset" />
+          <span>Reset view</span>
+        </button>
+      </span>
+    </div>
+
+    {stages.map(
+      (st) =>
+        st.images.length > 1 && (
+          <div class="stage-thumbs" role="radiogroup" aria-label={`${st.label} views`} data-stage-id={st.id}>
+            {st.images.map((img, ii) => (
+              <label>
+                <input
+                  type="radio"
+                  name={`view-${st.id}`}
+                  value={img.view}
+                  data-caption={`${st.label}, ${img.view}`}
+                  checked={ii === 0}
+                />
+                <img src={projectAsset(project.name, img.thumb ?? img.src)} alt="" loading="lazy" decoding="async" />
+                <span class="v-name">{img.view}</span>
+              </label>
+            ))}
+          </div>
+        ),
+    )}
+
+    {stageRules && <style is:inline set:html={stageRules} />}
+  </section>
+)}
+
+<script>
+  import "../client/viewer.ts";
+</script>
+
+<style>
+  .stage {
+    margin-bottom: calc(6 * var(--u));
+    max-width: 46rem;
+  }
+
+  .stage-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--u) calc(2 * var(--u));
+    margin-bottom: calc(2 * var(--u));
+  }
+
+  .stage-label {
+    line-height: calc(4 * var(--u));
+  }
+
+  .stage-3d-btn {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0 calc(1.5 * var(--u));
+    border: 1px solid var(--ui-hi);
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--mono);
+    font-size: var(--fs-sm);
+    line-height: calc(4 * var(--u) - 2px);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .stage-3d-btn :global(.ic) {
+    width: 1.05em;
+    height: 1.05em;
+    vertical-align: 0;
+  }
+
+  .stage-3d-btn:hover {
+    color: var(--white);
+    border-color: var(--text-3);
+  }
+
+  .stage-3d-btn[aria-pressed="true"] {
+    color: var(--white);
+    border-color: var(--ui-hi);
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+
+  .stage-3d-btn[aria-pressed="true"] :global(.ic) {
+    color: var(--accent);
+  }
+
+  .expand-stage-btn,
+  .reset-3d-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+  }
+
+  .expand-stage-btn :global(.ic),
+  .reset-3d-btn :global(.ic) {
+    vertical-align: 0;
+  }
+
+  .stage-viewport {
+    position: relative;
+    border: 1px solid var(--plate-edge);
+    background: var(--bg);
+    width: 100%;
+    height: clamp(18rem, 56vh, 36rem);
+    overflow: hidden;
+  }
+
+  .stage-group {
+    width: 100%;
+    height: 100%;
+  }
+
+  .stage-img {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    cursor: zoom-in;
+  }
+
+  .stage-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .viewer {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    color: var(--text-2);
+    font-family: var(--mono);
+    font-size: var(--fs-sm);
+  }
+
+  .viewer :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .stage-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--u) calc(2 * var(--u));
+    margin-top: calc(1.5 * var(--u));
+    padding: var(--u) calc(1.5 * var(--u));
+    border: 1px solid var(--plate-edge);
+    background: var(--bg-alt);
+  }
+
+  .clip-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--u) calc(1.5 * var(--u));
+    min-width: 0;
+  }
+
+  .tools-label {
+    font-size: var(--fs-xs);
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .pick-sm label {
+    font-size: var(--fs-xs);
+    line-height: calc(3 * var(--u) - 2px);
+    padding: 0 var(--u);
+  }
+
+  .clip-range {
+    width: 9rem;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .clip-val {
+    font-size: var(--fs-xs);
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+    min-width: 5.5ch;
+  }
+
+  .tool-btn {
+    margin-left: auto;
+    padding: 0 calc(1.25 * var(--u));
+    border: 1px solid var(--ui-hi);
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--mono);
+    font-size: var(--fs-xs);
+    line-height: calc(3 * var(--u) - 2px);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .tool-btn:hover {
+    color: var(--white);
+    border-color: var(--text-3);
+  }
+
+  .tool-btn[aria-pressed="true"] {
+    color: var(--white);
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+
+  .stage-caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--u) calc(2 * var(--u));
+    margin-top: var(--u);
+    font-size: var(--fs-sm);
+    line-height: calc(3 * var(--u));
+    color: var(--text-2);
+    width: 100%;
+  }
+
+  .stage-caption .mono {
+    font-size: var(--fs-xs);
+    color: var(--text-3);
+  }
+
+  .stage-hint {
+    white-space: nowrap;
+  }
+
+  @media (hover: none), (max-width: 40rem) {
+    .stage-hint {
+      display: none;
+    }
+  }
+
+  .stage-caption-actions {
+    display: inline-flex;
+    align-items: baseline;
+    gap: calc(2 * var(--u));
+  }
+
+  .stage-thumbs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: calc(1.5 * var(--u));
+    margin-top: calc(2 * var(--u));
+    padding: 2px;
+  }
+
+  .stage-thumbs label {
+    position: relative;
+    display: block;
+    background: var(--bg);
+    cursor: pointer;
+    outline: 1px solid var(--plate-edge);
+    outline-offset: -1px;
+    opacity: 0.65;
+    transition: opacity 0.12s;
+  }
+
+  .stage-thumbs label:hover {
+    opacity: 0.92;
+  }
+
+  .stage-thumbs label:has(:checked) {
+    opacity: 1;
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
+  }
+
+  .stage-thumbs label:has(:focus-visible) {
+    opacity: 1;
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .stage-thumbs input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .stage-thumbs img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    background: var(--bg);
+  }
+
+  .stage-thumbs .v-name {
+    display: block;
+    padding: 2px 6px;
+    font-family: var(--mono);
+    font-size: var(--fs-xs);
+    line-height: calc(2.5 * var(--u));
+    color: var(--text-2);
+    border-top: 1px solid var(--plate-edge);
+  }
+
+  .stage-thumbs label:has(:checked) .v-name {
+    color: var(--white);
+  }
+
+  @media (max-width: 40rem) {
+    .stage-thumbs {
+      gap: var(--u);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stage-thumbs label {
+      transition: none;
+    }
+  }
+</style>

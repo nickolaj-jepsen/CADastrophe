@@ -1,0 +1,17 @@
+---
+import Base from "../layouts/Base.astro";
+import { href } from "../lib/manifest.ts";
+---
+
+<Base title="Not found" description="Nothing lives at this address." noindex>
+  <section class="lede">
+    <h1>Not found</h1>
+    <p class="lead">
+      There is nothing at this address.{" "}
+      <a class="lnk" href={href()}>
+        Every part
+      </a>{" "}
+      is on the front page.
+    </p>
+  </section>
+</Base>

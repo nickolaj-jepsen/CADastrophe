@@ -5,6 +5,10 @@ output/
 
 # Generated gallery site (rebuild with `scad site`)
 _site/
+site/node_modules/
+site/.astro/
+site/.generated/
+site/dist/
 
 # Nix
 result

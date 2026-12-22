@@ -1,0 +1,33 @@
+{
+  "name": "cadastrophe-site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "lint": "oxlint src astro.config.mjs",
+    "fmt": "oxfmt src astro.config.mjs",
+    "fmt:check": "oxfmt --check src astro.config.mjs"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.3.9",
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/source-serif-4": "^5.3.1",
+    "astro": "^7.4.12",
+    "camera-controls": "^3.1.2",
+    "shiki": "^4.4.3",
+    "three": "^0.175.0",
+    "three-viewport-gizmo": "^2.2.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "@types/node": "^24.0.0",
+    "@types/three": "^0.175.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "typescript": "^5.8.0"
+  }
+}

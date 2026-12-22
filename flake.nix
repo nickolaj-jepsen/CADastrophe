@@ -17,9 +17,9 @@
         lib = pkgs.lib;
 
         # Python with the geometry-report deps (scipy/networkx are REQUIRED for
-        # the disconnected-body count; trimesh alone cannot split meshes) plus
-        # the site generator's jinja2 templates and README markdown rendering.
-        pythonEnv = pkgs.python3.withPackages (p: [ p.trimesh p.scipy p.networkx p.jinja2 p.markdown ]);
+        # the disconnected-body count; trimesh alone cannot split meshes).
+        # HTML/site generation lives in `site/` (Astro).
+        pythonEnv = pkgs.python3.withPackages (p: [ p.trimesh p.scipy p.networkx ]);
 
         # Symlink farm so `include <BOSL2/std.scad>` and
         # `include <cadastrophe/fdm.scad>` both resolve via OPENSCADPATH.
@@ -48,6 +48,8 @@
             pkgs.f3d        # gallery thumbnails (PBR + SSAO) from the built STLs
             pkgs.mesa       # libEGL_mesa.so + llvmpipe: GPU-free EGL render in CI
             pkgs.xvfb-run   # GLX-under-Xvfb fallback when EGL is unavailable
+            pkgs.nodejs_24  # Astro gallery frontend in site/
+            pkgs.pnpm
           ];
           text = ''
             export OPENSCADPATH="${openscadLibs}"
@@ -254,7 +256,7 @@
 
         devShells = rec {
           default = pkgs.mkShell {
-            packages = [ scad pkgs.openscad-unstable pythonEnv pkgs.imagemagick pkgs.ruff ];
+            packages = [ scad pkgs.openscad-unstable pythonEnv pkgs.imagemagick pkgs.ruff pkgs.nodejs_24 pkgs.pnpm ];
             OPENSCADPATH = openscadLibs;
             shellHook = ''
               echo "CADastrophe dev shell — OpenSCAD $(openscad --version 2>&1 | head -1)"

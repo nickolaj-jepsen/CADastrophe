@@ -29,7 +29,7 @@ A monorepo of parametric OpenSCAD projects. Each part lives at
 - `scad build <name|--all>` — export STL + lazy-union 3MF (plus `<name>-<part>.*` for non-`render_only` `[[parts]]`).
 - `scad validate <name|--all>` — check `project.toml` against the schema.
 - `scad index [--write|--check]` — sync or verify project list in `README.md`.
-- `scad site [--serve]` — build the static gallery site into `_site/` using `f3d` PBR/SSAO renders (Mesa llvmpipe / Xvfb fallback) and OpenSCAD supersampled fallback for `render_only` assembly views.
+- `scad site [--serve] [--skip-render] [--force] [--artifacts DIR] [--jobs N]` — run the parallel Python asset/render pipeline (`scripts/site_assets.py`, cached + optional `--artifacts` reuse for CI) and build the Astro gallery site in `site/` into `_site/` (with locally bundled on-demand `three.js` and Shiki-highlighted `.scad` source).
 - `scad slice <name>` — optional `prusa-slicer`/`orca-slicer` dry run (`nix develop .#slicer`).
 
 ## Conventions

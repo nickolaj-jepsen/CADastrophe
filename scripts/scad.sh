@@ -16,7 +16,6 @@ DOCS_PY="$SCAD_LIB/bosl2_docs.py"
 DIAG_PY="$SCAD_LIB/mesh_diag.py"
 FONT="DejaVu-Sans"
 IMGSIZE="${SCAD_IMGSIZE:-900,900}"
-SS_IMGSIZE="${SCAD_SS_IMGSIZE:-2700,2700}"   # 3× supersample source for the OpenSCAD assembly hero
 COLORSCHEME="${SCAD_COLORSCHEME:-Tomorrow}"
 
 die() { echo "scad: $*" >&2; exit 1; }
@@ -216,61 +215,6 @@ overlay_bbox_text() {
 
 overlay_bbox() {
   overlay_bbox_text "$1" "bbox  $2 mm"
-}
-
-# Headless, GPU-free STL->PNG via f3d (PBR + SSAO). Primary backend is EGL on
-# Mesa's llvmpipe (no display, no Xvfb); fallback is GLX inside a virtual X
-# server. __EGL_VENDOR_LIBRARY_FILENAMES (F3D_EGL_VENDOR, exported by the flake)
-# is the load-bearing var that makes a GPU-less CI runner pick llvmpipe.
-f3d_headless() {  # model out [extra f3d args...]
-  local model="$1" out="$2"; shift 2
-  local opts=(
-    "$model" --output "$out" --resolution "$IMGSIZE" --up=+Z
-    --ambient-occlusion --tone-mapping --anti-aliasing=ssaa
-    --grid --grid-unit=10 --grid-color="#d5d9de" --background-color="#eef0f2"
-    "$@"
-  )
-  if env __EGL_VENDOR_LIBRARY_FILENAMES="${F3D_EGL_VENDOR:-}" \
-         LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe \
-         f3d --rendering-backend=egl "${opts[@]}" >/dev/null 2>&1; then
-    return 0
-  fi
-  echo "scad: f3d EGL render failed, retrying under Xvfb+GLX" >&2
-  env LIBGL_ALWAYS_SOFTWARE=1 __GLX_VENDOR_LIBRARY_NAME=mesa \
-    xvfb-run -a -s "-screen 0 1024x1024x24" \
-      f3d --rendering-backend=glx "${opts[@]}"
-}
-
-# One gallery view from an STL. iso is the perspective hero angle; the
-# orthographic faces (front/top/right) match the OpenSCAD view_rot conventions.
-f3d_png() {  # stl out view
-  local stl="$1" out="$2" view="$3"
-  case "$view" in
-    iso)   f3d_headless "$stl" "$out" --camera-direction=-1,1,-0.7 ;;
-    front) f3d_headless "$stl" "$out" --camera-orthographic --camera-direction=0,1,0 ;;
-    top)   f3d_headless "$stl" "$out" --camera-orthographic --camera-direction=0,0,-1 ;;
-    right) f3d_headless "$stl" "$out" --camera-orthographic --camera-direction=-1,0,0 ;;
-    *)     die "f3d_png: unknown view '$view'" ;;
-  esac
-}
-
-# Supersampled OpenSCAD render for render-only views that have no STL (the
-# assembly hero): render at SS_IMGSIZE and downscale to IMGSIZE for clean edges.
-# iso is perspective to match the f3d hero; no axis/scale overlay — a context shot.
-render_png_ss() {  # scad out view
-  local scad="$1" out="$2" view="$3" rot proj=ortho ss
-  rot="$(view_rot "$view")" || die "render_png_ss: unknown view '$view'"
-  [ "$view" = iso ] && proj=perspective
-  ss="${out%.png}.ss.png"
-  local defs=() d
-  for d in "${SCAD_DEFINES[@]}"; do defs+=(-D "$d"); done
-  env -u DISPLAY -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen \
-    openscad --backend=Manifold --render \
-      --camera="0,0,0,$rot,0" --viewall --autocenter \
-      --projection="$proj" --colorscheme="$COLORSCHEME" --imgsize="$SS_IMGSIZE" \
-      "${defs[@]}" -o "$ss" "$scad"
-  magick "$ss" -filter Lanczos -resize "${IMGSIZE/,/x}" "$out"
-  rm -f "$ss"
 }
 
 parse_section_spec() {
@@ -1580,71 +1524,20 @@ print(f"README.md project index up to date ({len(entries)} projects).")
 PY
 }
 
-# The four gallery views the site uses. A printable body ($4 = its STL) renders
-# prettily with f3d (PBR + SSAO) and gets a bbox overlay; a render-only view
-# (assembly) has no STL, so it falls back to a supersampled OpenSCAD render of
-# the source with no overlay — its bbox spans ghost geometry, not meaningful.
-site_views() {  # scad outdir base [stl]
-  local scad="$1" outdir="$2" base="$3" stl="${4:-}" bbox v out
-  [ -n "$stl" ] && bbox="$(bbox_line "$stl")"
-  for v in iso front top right; do
-    out="$outdir/${base}_${v}.png"
-    if [ -n "$stl" ]; then
-      f3d_png "$stl" "$out" "$v"
-      overlay_bbox "$out" "$bbox"
-    else
-      render_png_ss "$scad" "$out" "$v"
-    fi
-    echo "$out"
-  done
-}
-
-# Everything site_gen.py consumes for one project: STL/3MF artifacts (default
-# body + each [[parts]] entry) and the four view PNGs per artifact.
-site_assets() {  # name
-  local name="$1" scad outdir
-  scad="$(project_scad "$name")" || return 1
-  outdir="$(project_outdir "$name")" || return 1
-  build_one "$name" || return 1
-  site_views "$scad" "$outdir" "$name" "$outdir/$name.stl" || return 1
-  local parts_out
-  parts_out="$(project_parts "$name")" || return 1
-  local line fields rc=0
-  local -a saved=("${SCAD_DEFINES[@]}")
-  while IFS= read -r line; do
-    [ -n "$line" ] || continue
-    IFS=$'\t' read -r -a fields <<<"$line"
-    validate_tag "${fields[0]}"
-    SCAD_DEFINES=("${fields[@]:2}")
-    if [ "${fields[1]}" = render ]; then
-      site_views "$scad" "$outdir" "$name-${fields[0]}" || { rc=1; break; }
-    else
-      site_views "$scad" "$outdir" "$name-${fields[0]}" "$outdir/$name-${fields[0]}.stl" \
-        || { rc=1; break; }
-    fi
-  done <<<"$parts_out"
-  SCAD_DEFINES=("${saved[@]}")
-  return "$rc"
-}
-
 cmd_site() {
-  local serve=0 skip_render=0
+  local serve=0 skip_render=0 force=0 artifacts="" jobs=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --serve)       serve=1; shift ;;
       --skip-render) skip_render=1; shift ;;
-      *)             die "site: unknown option '$1' (usage: scad site [--serve] [--skip-render])" ;;
+      --force)       force=1; shift ;;
+      --artifacts)   [ $# -ge 2 ] || die "site: --artifacts needs a directory"; artifacts="$2"; shift 2 ;;
+      --artifacts=*) artifacts="${1#*=}"; shift ;;
+      --jobs)        [ $# -ge 2 ] || die "site: --jobs needs a count"; jobs="$2"; shift 2 ;;
+      --jobs=*)      jobs="${1#*=}"; shift ;;
+      *)             die "site: unknown option '$1' (usage: scad site [--serve] [--skip-render] [--force] [--artifacts DIR] [--jobs N])" ;;
     esac
   done
-  local d name
-  if [ "$skip_render" = 0 ]; then
-    for d in "$ROOT"/projects/*/; do
-      [ -d "$d" ] || continue
-      name="$(basename "$d")"
-      [ -f "$d$name.scad" ] || continue
-      site_assets "$name" || die "site: failed to build assets for '$name'"
-    done
-  fi
   local repo="${SCAD_REPO:-}" url
   if [ -z "$repo" ] && command -v git >/dev/null; then
     url="$(git -C "$ROOT" remote get-url origin 2>/dev/null || true)"
@@ -1654,12 +1547,22 @@ cmd_site() {
       https://github.com/*) repo="${url#https://github.com/}" ;;
     esac
   fi
-  local gen_args=(--root "$ROOT" --out "$ROOT/_site")
-  [ -z "$repo" ] || gen_args+=(--repo "$repo")
-  python3 "$SCAD_LIB/site_gen.py" "${gen_args[@]}"
+  local asset_args=(--root "$ROOT" --manifest "$ROOT/site/.generated/manifest.json")
+  [ -z "$repo" ] || asset_args+=(--repo "$repo")
+  [ "$skip_render" = 0 ] || asset_args+=(--skip-render)
+  [ "$force" = 0 ] || asset_args+=(--force)
+  [ -z "$artifacts" ] || asset_args+=(--artifacts "$artifacts")
+  [ -z "$jobs" ] || asset_args+=(--jobs "$jobs")
+  python3 "$SCAD_LIB/site_assets.py" "${asset_args[@]}"
+
+  command -v pnpm >/dev/null 2>&1 || die "site: pnpm not found on PATH (enter 'nix develop')"
+  if [ ! -d "$ROOT/site/node_modules" ]; then
+    pnpm --dir "$ROOT/site" install --frozen-lockfile
+  fi
   if [ "$serve" = 1 ]; then
-    echo "serving http://localhost:8000 (Ctrl-C to stop)"
-    python3 -m http.server -d "$ROOT/_site" 8000
+    exec pnpm --dir "$ROOT/site" run dev
+  else
+    pnpm --dir "$ROOT/site" run build
   fi
 }
 
@@ -1711,8 +1614,8 @@ Usage:
   scad docs <query> [opts]        offline BOSL2 + cadastrophe lookup (--list, --examples, --json)
   scad validate [<name>|--all]    validate optional projects/<name>/project.toml
   scad index [--write|--check]    sync or verify project list in README.md
-  scad site [--serve] [--skip-render]
-                                  build the static gallery site into _site/
+  scad site [--serve] [--skip-render] [--force] [--artifacts DIR] [--jobs N]
+                                  build assets in parallel + build Astro gallery -> _site/
   scad slice <name> [-D ...]      optional prusa-slicer/orca-slicer dry run
   scad list                       list projects
   scad help                       this help
