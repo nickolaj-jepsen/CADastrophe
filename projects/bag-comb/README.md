@@ -27,8 +27,10 @@ unmeasured**: 14 mm is read off a photo. Spacings of 12–20 mm all mount with
 10 mm holes, though the strip may need to slide sideways to find a column.
 Leave the heads in front, and thread the ties before loading bags.
 
-**Print:** as exported, shelf underside down, no supports. PETG, 0.2 mm
-layers, 5 walls, 40 % infill. The only ceilings are the four tie windows,
-which bridge ~20 mm. Not yet printed.
+**Print:** as exported, shelf underside down, no supports. PLA, 0.2 mm
+layers, 4 walls, 15 % infill: the plate and ribs are thin enough to be nearly
+all wall, so more infill adds little. Use PETG only if the panel gets hot
+(direct sun, a summer shed or van). The only ceilings are the four tie
+windows, which bridge ~20 mm. Not yet printed.
 
 Origin, changes from the source design and load estimates: [SPEC.md](SPEC.md).

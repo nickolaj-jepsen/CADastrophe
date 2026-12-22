@@ -8,10 +8,10 @@ printed = false
 tags = ["storage", "bags", "perforated-panel", "zip-tie"]
 
 [print]
-material = "PETG"
+material = "PLA (PETG if it hangs somewhere hot)"
 layer_height_mm = 0.2
-infill = "40%"
-walls = 5
+infill = "15%"
+walls = 4
 supports = false
 orientation = "as exported: shelf underside on the bed, back plate leaning 12° over it, so layers run along the fingers"
 notes = "Print the coupon first and set `neck` to the throat that grips your bags. The tie windows bridge ~20 mm; no supports needed."
