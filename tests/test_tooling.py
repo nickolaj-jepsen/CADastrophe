@@ -303,6 +303,9 @@ class TestScadCliEndToEnd(unittest.TestCase):
 
     def test_repo_projects_cli(self):
         self.assertEqual(self._scad("validate", "--all").returncode, 0)
+        # The workspace holds a subset of the projects, so index that subset; the
+        # flake's own index check covers the repo README.
+        self.assertEqual(self._scad("index", "--write").returncode, 0)
         self.assertEqual(self._scad("index", "--check").returncode, 0)
         r_chk = self._scad("check", "--all")
         self.assertEqual(r_chk.returncode, 0, r_chk.stderr + r_chk.stdout)
