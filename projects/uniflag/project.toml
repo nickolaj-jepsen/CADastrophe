@@ -12,14 +12,22 @@ tags = ["sim-racing", "8040-profile", "led-matrix", "cosmic-unicorn", "mount"]
 [[parts]]
 name = "bracket"
 defines = ['part="bracket"']
+expect_bodies = 1
+expect_z0 = true
+max_bed = [256, 256, 256]
 
 [[parts]]
 name = "frame"
 defines = ['part="frame"']
+expect_bodies = 1
+max_bed = [256, 256, 256]
 
 [[parts]]
 name = "ring"
 defines = ['part="ring"']
+expect_bodies = 1
+expect_z0 = true
+max_bed = [256, 256, 256]
 
 # Render-only: the three parts mounted on the rail with the board ghosted in.
 # Gallery imagery, not a printable body — no STL/3MF, skipped by the geometry gate.
@@ -27,6 +35,16 @@ defines = ['part="ring"']
 name = "assembly"
 defines = ['part="assembly"']
 render_only = true
+
+[[checks]]
+name = "plate"
+expect_bodies = 3
+expect_z0 = true
+
+[[checks]]
+name = "collide"
+defines = ['part="collide"']
+expect_empty = true
 
 [print]
 material = "PETG (A1 is open-frame — ASA warps at this footprint)"

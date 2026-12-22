@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Load, validate, and merge a project's project.toml metadata.
+"""Load, validate, and merge a project's optional project.toml metadata.
 
 The file is OPTIONAL: every key has a default, so tooling never breaks on a
 project without one. This module is the single source of truth for the schema —
@@ -8,6 +8,8 @@ the `scad` CLI shells out to it and site_gen.py imports it.
 Usage:
     project_meta.py PROJECT_DIR --json    # merged metadata, defaults applied
     project_meta.py PROJECT_DIR --parts   # one line per part: name<TAB>mode<TAB>define...
+    project_meta.py PROJECT_DIR --checks  # JSON list of [[checks]]
+    project_meta.py PROJECT_DIR --sweeps  # JSON list of [[sweeps]]
     project_meta.py PROJECT_DIR --check   # validate; warnings to stderr
 
 Exit codes:
@@ -24,7 +26,7 @@ from pathlib import Path
 
 NAME_RE = re.compile(r"^[a-z0-9-]+$")
 
-# Schema: dict -> table of typed keys, list -> array of tables. A tuple of
+# Schema: dict -> table of typed keys, ("list", T) -> list of T. A tuple of
 # types means "any of". Keys absent from the schema produce warnings (typo
 # catcher), wrong types produce errors.
 SCHEMA = {
@@ -33,12 +35,40 @@ SCHEMA = {
         "description": str,
         "status": str,
         "printed": bool,
-        "tags": (list, str),
+        "tags": ("list", str),
     },
     "parts": {
         "name": str,
-        "defines": (list, str),
+        "defines": ("list", str),
         "render_only": bool,
+        "expect_bodies": int,
+        "expect_euler": int,
+        "expect_z0": bool,
+        "max_overhang_area": (int, float),
+        "overhang_deg": (int, float),
+        "max_bed": ("list", (int, float)),
+    },
+    "checks": {
+        "name": str,
+        "defines": ("list", str),
+        "expect_empty": bool,
+        "expect_bodies": int,
+        "expect_euler": int,
+        "expect_z0": bool,
+        "max_overhang_area": (int, float),
+        "overhang_deg": (int, float),
+        "max_bed": ("list", (int, float)),
+    },
+    "sweeps": {
+        "name": str,
+        "var": str,
+        "values": ("list", (str, int, float)),
+        "defines": ("list", str),
+        "expect_empty": bool,
+        "expect_bodies": int,
+        "expect_z0": bool,
+        "max_overhang_area": (int, float),
+        "max_bed": ("list", (int, float)),
     },
     "print": {
         "material": str,
@@ -48,6 +78,7 @@ SCHEMA = {
         "supports": bool,
         "orientation": str,
         "notes": str,
+        "max_bed": ("list", (int, float)),
     },
     "bom": {
         "name": str,
@@ -60,23 +91,51 @@ SCHEMA = {
         "url": str,
     },
 }
-ARRAY_TABLES = {"parts", "bom", "links"}
+ARRAY_TABLES = {"parts", "checks", "sweeps", "bom", "links"}
 STATUSES = ("wip", "released")
+
+PART_CHECK_KEYS = (
+    "expect_bodies",
+    "expect_euler",
+    "expect_z0",
+    "max_overhang_area",
+    "overhang_deg",
+    "max_bed",
+)
+
+
+def _matches_type(val, spec):
+    """Strict runtime type check where bool never satisfies int or float."""
+    if spec is bool:
+        return isinstance(val, bool)
+    if spec is int:
+        return isinstance(val, int) and not isinstance(val, bool)
+    if spec is float:
+        return isinstance(val, float)
+    if isinstance(spec, tuple):
+        return any(_matches_type(val, s) for s in spec)
+    return isinstance(val, spec)
 
 
 def _check_table(table, spec, where, errors, warnings):
+    if not isinstance(table, dict):
+        errors.append(f"{where}: expected a table")
+        return
     for key, val in table.items():
         if key not in spec:
             warnings.append(f"{where}: unknown key '{key}' (typo?)")
             continue
         want = spec[key]
-        if isinstance(want, tuple) and want[0] is list:
-            if not isinstance(val, list) or not all(isinstance(v, want[1]) for v in val):
-                errors.append(f"{where}.{key}: expected a list of {want[1].__name__}")
-        elif not isinstance(val, want if isinstance(want, tuple) else (want,)):
+        if isinstance(want, tuple) and len(want) == 2 and want[0] == "list":
+            elem_type = want[1]
+            if not isinstance(val, list) or not all(_matches_type(v, elem_type) for v in val):
+                errors.append(f"{where}.{key}: expected list matching {elem_type!r}")
+        elif not _matches_type(val, want):
             errors.append(f"{where}.{key}: wrong type {type(val).__name__}")
-        elif isinstance(val, bool) and want is int:  # bool is an int subclass
-            errors.append(f"{where}.{key}: wrong type bool")
+
+        if key == "max_bed" and isinstance(val, list):
+            if len(val) != 3 or not all(_matches_type(v, (int, float)) and v > 0 for v in val):
+                errors.append(f"{where}.max_bed: expected 3 positive numbers [W, D, H]")
 
 
 def validate(raw):
@@ -89,26 +148,44 @@ def validate(raw):
             if not isinstance(val, list):
                 errors.append(f"'{key}' must be an array of tables ([[{key}]])")
                 continue
+            seen_names = set()
             for i, entry in enumerate(val):
-                _check_table(entry, SCHEMA[key], f"{key}[{i}]", errors, warnings)
+                where = f"{key}[{i}]"
+                _check_table(entry, SCHEMA[key], where, errors, warnings)
+                if not isinstance(entry, dict):
+                    continue
+                if key in ("parts", "checks", "sweeps"):
+                    pname = entry.get("name")
+                    if not isinstance(pname, str) or not NAME_RE.match(pname):
+                        errors.append(
+                            f"{where}.name: required, lowercase letters/digits/hyphens only (got {pname!r})"
+                        )
+                    elif pname in seen_names:
+                        errors.append(f"{where}.name: duplicate '{pname}'")
+                    else:
+                        seen_names.add(pname)
+                if key == "sweeps":
+                    var = entry.get("var")
+                    if not isinstance(var, str) or not var:
+                        errors.append(f"{where}.var: required non-empty string")
+                    vals = entry.get("values")
+                    if not isinstance(vals, list) or not vals:
+                        errors.append(f"{where}.values: required non-empty list")
         else:
             if not isinstance(val, dict):
                 errors.append(f"'{key}' must be a table ([{key}])")
                 continue
             _check_table(val, SCHEMA[key], key, errors, warnings)
 
-    status = raw.get("project", {}).get("status")
+    proj = raw.get("project")
+    status = proj.get("status") if isinstance(proj, dict) else None
     if status is not None and status not in STATUSES:
         errors.append(f"project.status must be one of {STATUSES}, got '{status}'")
-    for i, part in enumerate(raw.get("parts", []) if isinstance(raw.get("parts"), list) else []):
-        pname = part.get("name")
-        if not isinstance(pname, str) or not NAME_RE.match(pname):
-            errors.append(f"parts[{i}].name: required, lowercase letters/digits/hyphens only")
     for i, item in enumerate(raw.get("bom", []) if isinstance(raw.get("bom"), list) else []):
-        if not isinstance(item.get("name"), str):
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
             errors.append(f"bom[{i}]: 'name' is required")
     for i, lnk in enumerate(raw.get("links", []) if isinstance(raw.get("links"), list) else []):
-        if not isinstance(lnk.get("label"), str) or not isinstance(lnk.get("url"), str):
+        if not isinstance(lnk, dict) or not isinstance(lnk.get("label"), str) or not isinstance(lnk.get("url"), str):
             errors.append(f"links[{i}]: both 'label' and 'url' are required")
     return errors, warnings
 
@@ -134,6 +211,18 @@ def readme_first_paragraph(projdir):
     return re.sub(r"[*_`]", "", text).strip()
 
 
+def _normalize_part(p):
+    out = {
+        "name": p["name"],
+        "defines": p.get("defines", ['part="%s"' % p["name"]]),
+        "render_only": bool(p.get("render_only", False)),
+    }
+    for k in PART_CHECK_KEYS:
+        if k in p:
+            out[k] = p[k]
+    return out
+
+
 def load(projdir):
     """Parsed + merged metadata for one project dir, defaults applied.
     Raises on unparseable TOML; call validate() separately for schema issues."""
@@ -143,6 +232,8 @@ def load(projdir):
     raw = tomllib.loads(toml_path.read_text(encoding="utf-8")) if toml_path.is_file() else {}
     proj = raw.get("project", {}) if isinstance(raw.get("project", {}), dict) else {}
     parts = raw.get("parts", []) if isinstance(raw.get("parts", []), list) else []
+    checks = raw.get("checks", []) if isinstance(raw.get("checks", []), list) else []
+    sweeps = raw.get("sweeps", []) if isinstance(raw.get("sweeps", []), list) else []
     return {
         "name": name,
         "has_toml": toml_path.is_file(),
@@ -152,11 +243,12 @@ def load(projdir):
         "printed": bool(proj.get("printed", False)),
         "tags": proj.get("tags", []),
         "parts": [
-            {"name": p["name"], "defines": p.get("defines", ['part="%s"' % p["name"]]),
-             "render_only": bool(p.get("render_only", False))}
+            _normalize_part(p)
             for p in parts
             if isinstance(p, dict) and isinstance(p.get("name"), str)
         ],
+        "checks": [dict(c) for c in checks if isinstance(c, dict)],
+        "sweeps": [dict(s) for s in sweeps if isinstance(s, dict)],
         "print": raw.get("print", {}),
         "bom": raw.get("bom", []),
         "links": raw.get("links", []),
@@ -170,6 +262,8 @@ def main(argv=None):
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--json", action="store_true", help="emit merged metadata as JSON")
     g.add_argument("--parts", action="store_true", help="emit 'name<TAB>mode<TAB>define...' per part")
+    g.add_argument("--checks", action="store_true", help="emit [[checks]] JSON list")
+    g.add_argument("--sweeps", action="store_true", help="emit [[sweeps]] JSON list")
     g.add_argument("--check", action="store_true", help="validate the file")
     args = p.parse_args(argv)
 
@@ -202,6 +296,12 @@ def main(argv=None):
         for part in meta["parts"]:
             mode = "render" if part["render_only"] else "build"
             print("\t".join([part["name"], mode, *part["defines"]]))
+        return 0
+    if args.checks:
+        print(json.dumps(meta["checks"]))
+        return 0
+    if args.sweeps:
+        print(json.dumps(meta["sweeps"]))
         return 0
 
     meta.pop("_raw")
