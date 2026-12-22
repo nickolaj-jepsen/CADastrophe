@@ -21,11 +21,12 @@
         # the site generator's jinja2 templates and README markdown rendering.
         pythonEnv = pkgs.python3.withPackages (p: [ p.trimesh p.scipy p.networkx p.jinja2 p.markdown ]);
 
-        # Symlink farm so OpenSCAD's `include <BOSL2/std.scad>` resolves: it
-        # needs OPENSCADPATH to point at a dir CONTAINING a folder named BOSL2.
+        # Symlink farm so `include <BOSL2/std.scad>` and
+        # `include <cadastrophe/fdm.scad>` both resolve via OPENSCADPATH.
         openscadLibs = pkgs.runCommand "openscad-libs" { } ''
           mkdir -p "$out"
           ln -s ${bosl2} "$out/BOSL2"
+          ln -s ${./lib/cadastrophe} "$out/cadastrophe"
         '';
 
         # The `scad` CLI: a writeShellApplication (shellcheck-checked at build
@@ -42,6 +43,8 @@
             pythonEnv
             pkgs.imagemagick
             pkgs.coreutils
+            pkgs.git
+            pkgs.gawk
             pkgs.f3d        # gallery thumbnails (PBR + SSAO) from the built STLs
             pkgs.mesa       # libEGL_mesa.so + llvmpipe: GPU-free EGL render in CI
             pkgs.xvfb-run   # GLX-under-Xvfb fallback when EGL is unavailable
@@ -60,35 +63,34 @@
         projectSrc = name: ./projects + "/${name}";
 
         # Optional per-project metadata. [[parts]] entries add per-part
-        # artifacts; everything else (BOM, print settings, ...) is consumed by
-        # the site generator, not by the derivations.
+        # artifacts; [[checks]] and [[sweeps]] drive `nix flake check`.
         projectMeta = name:
           let f = ./projects + "/${name}/project.toml";
           in if builtins.pathExists f then builtins.fromTOML (builtins.readFile f) else { };
 
+        formatDefines = defines:
+          lib.concatMapStringsSep " " (d: "-D ${lib.escapeShellArg d}") defines;
+
         # Per-project STL+3MF derivation (both exports are headless-safe — no
         # GL/display/xvfb; only PNG rendering needs a GL context, which the
         # build sandbox lacks, so the gallery SITE is built outside Nix by
-        # `scad site`). Each [[parts]] entry in project.toml additionally
+        # `scad site`). Each non-render_only [[parts]] entry additionally
         # yields <name>-<part>.stl/.3mf built with that part's -D defines.
         mkProject = name:
           let
-            # render_only parts (e.g. an assembled view) yield no STL/3MF: they
-            # are gallery imagery only, never release assets, never gated.
             parts = builtins.filter (p: !(p.render_only or false))
               ((projectMeta name).parts or [ ]);
-            # Part names are interpolated into the build script and into
-            # release asset names — enforce the same charset as project names.
             partName = p:
               if builtins.match "[a-z0-9-]+" (p.name or "") != null then p.name
               else throw "project ${name}: invalid [[parts]] name '${p.name or "<missing>"}'";
             partDefines = p:
-              lib.concatMapStringsSep " " (d: "-D ${lib.escapeShellArg d}")
-                (p.defines or [ "part=\"${partName p}\"" ]);
+              formatDefines (p.defines or [ "part=\"${partName p}\"" ]);
             exportCmds = file: defines: ''
-              openscad --backend=Manifold --export-format=binstl ${defines} \
+              openscad --backend=Manifold --hardwarnings --enable=predictible-output \
+                --export-format=binstl ${defines} \
                 -o "$out/${file}.stl" ${projectSrc name}/${name}.scad
-              openscad --backend=Manifold ${defines} \
+              openscad --backend=Manifold --hardwarnings --enable=lazy-union \
+                --enable=predictible-output ${defines} \
                 -o "$out/${file}.3mf" ${projectSrc name}/${name}.scad
             '';
           in
@@ -105,9 +107,7 @@
               parts}
           '';
 
-        # Auto-discover projects/<name>/ that contain <name>/<name>.scad. The
-        # name charset filter mirrors the `scad` CLI and keeps unvalidated names
-        # out of the gallery's interpolated build script.
+        # Auto-discover projects/<name>/ that contain <name>/<name>.scad.
         projectNames =
           if builtins.pathExists ./projects then
             builtins.attrNames (lib.filterAttrs
@@ -127,6 +127,85 @@
             (n: ''cp ${projectPackages.${n}}/*.stl ${projectPackages.${n}}/*.3mf "$out/"'')
             projectNames}
         '';
+
+        geometryChecks = lib.mapAttrs'
+          (name: drv:
+            let
+              meta = projectMeta name;
+              defaultBed = meta.print.max_bed or null;
+              bedFlag = spec:
+                let b = spec.max_bed or defaultBed;
+                in if b == null then ""
+                   else "--max-bed ${toString (builtins.elemAt b 0)}x${toString (builtins.elemAt b 1)}x${toString (builtins.elemAt b 2)}";
+              checkFlags = spec:
+                lib.concatStringsSep " " (lib.filter (s: s != "") [
+                  "--strict"
+                  (if spec ? expect_bodies then "--expect-bodies ${toString spec.expect_bodies}" else "")
+                  (if spec ? expect_euler then "--expect-euler ${toString spec.expect_euler}" else "")
+                  (if (spec.expect_z0 or false) then "--expect-z0" else "")
+                  (if spec ? overhang_deg then "--overhang-deg ${toString spec.overhang_deg}" else "")
+                  (if spec ? max_overhang_area then "--max-overhang-area ${toString spec.max_overhang_area}" else "")
+                  (bedFlag spec)
+                ]);
+              parts = builtins.filter (p: !(p.render_only or false)) (meta.parts or [ ]);
+              checks = meta.checks or [ ];
+              sweeps = meta.sweeps or [ ];
+              runSingleCheck = label: defines: spec:
+                let
+                  safeLabel = lib.replaceStrings [ "/" " " "[" "]" "=" ] [ "_" "_" "_" "_" "_" ] label;
+                  defStr = formatDefines defines;
+                in
+                if (spec.expect_empty or false) then ''
+                  err="$TMPDIR/${safeLabel}.err"
+                  stl="$TMPDIR/${safeLabel}.stl"
+                  rm -f "$stl"
+                  openscad --backend=Manifold --hardwarnings --enable=predictible-output \
+                    --export-format=binstl ${defStr} \
+                    -o "$stl" ${projectSrc name}/${name}.scad 2>"$err" || true
+                  if [ -s "$stl" ]; then
+                    echo "FAIL ${label}: expected empty geometry, but mesh was produced" >&2
+                    exit 1
+                  fi
+                  grep -q "Current top level object is empty" "$err" || {
+                    cat "$err" >&2
+                    exit 1
+                  }
+                '' else ''
+                  stl="$TMPDIR/${safeLabel}.stl"
+                  openscad --backend=Manifold --hardwarnings --enable=predictible-output \
+                    --export-format=binstl ${defStr} \
+                    -o "$stl" ${projectSrc name}/${name}.scad
+                  python3 ${./scripts/geometry_report.py} "$stl" ${checkFlags spec}
+                '';
+              sweepValToDefine = var: val:
+                if builtins.isString val then "${var}=\"${val}\"" else "${var}=${toString val}";
+            in
+            lib.nameValuePair "geometry-${name}"
+              (pkgs.runCommand "check-${name}"
+                {
+                  nativeBuildInputs = [ pkgs.openscad-unstable pythonEnv ];
+                  OPENSCADPATH = openscadLibs;
+                } ''
+                export HOME="$TMPDIR"
+                python3 ${./scripts/project_meta.py} ${projectSrc name} --check
+                for f in ${drv}/*.stl; do
+                  python3 ${./scripts/geometry_report.py} "$f" --strict
+                done
+                ${lib.concatMapStringsSep "\n"
+                  (p: runSingleCheck "part-${p.name}" (p.defines or [ "part=\"${p.name}\"" ]) p)
+                  parts}
+                ${lib.concatMapStringsSep "\n"
+                  (c: runSingleCheck "check-${c.name}" (c.defines or [ ]) c)
+                  checks}
+                ${lib.concatMapStringsSep "\n"
+                  (sw: lib.concatMapStringsSep "\n"
+                    (val: runSingleCheck "sweep-${sw.name}-${toString val}"
+                      ((sw.defines or [ ]) ++ [ (sweepValToDefine sw.var val) ]) sw)
+                    sw.values)
+                  sweeps}
+                touch "$out"
+              ''))
+          projectPackages;
       in
       {
         packages = projectPackages // {
@@ -134,18 +213,36 @@
           inherit gallery scad;
         };
 
-        # `nix flake check` = geometry gate: every project's STLs must be
-        # watertight and winding-consistent. The checks reuse the package
-        # derivations, so the expensive Manifold export happens once.
-        checks = lib.mapAttrs'
-          (name: drv: lib.nameValuePair "geometry-${name}"
-            (pkgs.runCommand "check-${name}" { nativeBuildInputs = [ pythonEnv ]; } ''
-              for f in ${drv}/*.stl; do
-                python3 ${./scripts/geometry_report.py} "$f" --check
-              done
-              touch "$out"
-            ''))
-          projectPackages;
+        checks = geometryChecks // {
+          python-tests = pkgs.runCommand "cadastrophe-python-tests"
+            {
+              nativeBuildInputs = [
+                pythonEnv
+                pkgs.openscad-unstable
+                pkgs.imagemagick
+                pkgs.git
+                pkgs.coreutils
+                pkgs.gawk
+              ];
+              OPENSCADPATH = openscadLibs;
+            } ''
+            export HOME="$TMPDIR"
+            cp -r ${self} "$TMPDIR/repo"
+            chmod -R u+w "$TMPDIR/repo"
+            cd "$TMPDIR/repo"
+            python3 -m unittest discover -s tests -v
+            touch "$out"
+          '';
+
+          readme-index = pkgs.runCommand "cadastrophe-readme-index"
+            {
+              nativeBuildInputs = [ scad ];
+            } ''
+            cd ${self}
+            scad index --check
+            touch "$out"
+          '';
+        };
 
         apps.default = {
           type = "app";
@@ -155,13 +252,20 @@
 
         formatter = pkgs.nixfmt;
 
-        devShells.default = pkgs.mkShell {
-          packages = [ scad pkgs.openscad-unstable pythonEnv pkgs.imagemagick ];
-          OPENSCADPATH = openscadLibs;
-          shellHook = ''
-            echo "CADastrophe dev shell — OpenSCAD $(openscad --version 2>&1 | head -1)"
-            echo "Tools: scad {new,render,verify,build,validate,site,list}  ·  openscad  ·  BOSL2 on OPENSCADPATH"
-          '';
+        devShells = rec {
+          default = pkgs.mkShell {
+            packages = [ scad pkgs.openscad-unstable pythonEnv pkgs.imagemagick pkgs.ruff ];
+            OPENSCADPATH = openscadLibs;
+            shellHook = ''
+              echo "CADastrophe dev shell — OpenSCAD $(openscad --version 2>&1 | head -1)"
+              echo "Tools: scad {inspect,render,verify,check,sweep,diff,build,docs,validate,index,site,slice,list}  ·  openscad  ·  BOSL2 + cadastrophe on OPENSCADPATH"
+            '';
+          };
+
+          slicer = pkgs.mkShell {
+            inputsFrom = [ default ];
+            packages = [ pkgs.prusa-slicer ];
+          };
         };
       });
 }
