@@ -1,54 +1,61 @@
 # ebrake-bracket
 
-Gusseted L-bracket that mounts a generic USB hall-effect handbrake
-([bought as "Laroal 64 Bit"](https://www.amazon.de/-/en/dp/B0F17VZ6LT) —
+A gusseted L-bracket that mounts a generic USB hall-effect handbrake
+([bought as "Laroal 64 Bit"](https://www.amazon.de/-/en/dp/B0F17VZ6LT),
 canonically an [ODDOR handbrake](https://www.aliexpress.com/store/1103335664))
-to the inner vertical face of a GT Omega PRIME Lite 8040 side rail — handbrake
-upright on the shelf, lever pulling straight back toward the seat. Shelf top
-flush with the profile top; symmetric in Y, so it fits either side of the rig.
+to the inner vertical face of a GT Omega PRIME Lite 8040 side rail. The
+handbrake sits upright on the shelf so the lever pulls straight back toward the
+seat, with the shelf top flush with the profile top. The bracket is symmetric
+in Y, so you can mount it on either side of the rig.
 
-This is **design rev 2**. Rev 1 was printed and test-fitted (both hole
-patterns verified, `leg_h=75` kept) but its upper rail bolts (y ±44) sat
-directly behind the handbrake's corner-bolt nuts — unreachable with the
-handbrake mounted. They now live at **y ±13, between the gussets** (T-nuts
-slide, so any y works); the lower pair stays wide at ±44. Handbrake and
-bracket can each be (un)mounted with the other in place.
+## Revision 2
 
-Also in rev 2: r5 cove fillet along the leg–shelf junction with ⌀15
-spot-faced bolt seats, concave-arc gussets, teardropped plate holes,
-elephant-foot chamfer + hole countersinks on the bed face, rounded corners.
-Envelope unchanged at 72 × 116 × 75, ≈ 120 cm³ (rev 1: 124).
+Revision 1 was printed and test-fitted, confirming both hole patterns and
+keeping `leg_h = 75`. Its upper rail bolts at y = ±44 mm sat directly behind
+the handbrake's corner nuts, so you could not reach them with the handbrake in
+place.
 
-**Key params (mm):** `leg_h=75` (shelf height — *the* tuning knob for shifter
-clearance; flush with the profile top, verified) · plate holes `bp_hole_d=8.5`
-(M8) @ 86×35 c-c, measured · rail bolts lower y=±44 z=20, upper y=±13 z=60
-(the 80 mm face T-slots) · `plat_th=8`, `leg_th=8`, gussets 52×56×6 with
-sagitta-11 concave edge · `fillet_r=5`, `spot_d=15`.
+Revision 2 moves the upper rail bolts inward to y = ±13 mm, between the
+gussets. Because the T-nuts slide in the rail, any Y spacing works. The lower
+pair stays wide at ±44 mm, and you can now install or remove either the
+handbrake or the bracket without taking the other off. This revision also adds
+an r5 cove fillet along the leg-to-shelf junction, 15 mm spot-faced bolt seats,
+concave-arc gussets, teardropped plate holes, an elephant-foot chamfer with
+bore countersinks on the bed face, and rounded corners. The envelope stays at
+72 × 116 × 75 mm, at about 120 cm³ (down from 124 cm³ in revision 1).
 
-**Hardware:** 4× M8 + nut underneath (handbrake → shelf), 4× M8×16 + T-nut
-(leg → rail). Upper rail bolts: bare socket heads in the spot-faces — washers
-don't fit under the shelf. Upper T-nuts sit 26 mm apart in one slot (~6 mm
-slack between 20 mm nuts).
+## Assembly
 
-**Assembly notes** (from the design audit):
-- Upper rail bolts want a **long ball-end 6 mm key** (or a 1/4″ 6 mm bit
-  socket + ≥100 mm extension) driven straight in along the channel between
-  the gussets, from beyond the shelf edge.
-- Handbrake nuts: torque the bolts from above, holding each nut with an
-  open-end wrench from the side — a socket straight from below clips the
-  lower rail-bolt heads on the rear pair.
-- PETG creeps: ~3–4 N·m on the M8s, re-torque after a day. ASA shrugs.
-- Route the USB lead outboard of the gussets, not through the centre channel —
-  that's the service path to the upper bolts.
+Use four M8 bolts with nuts underneath for the handbrake baseplate, and four
+M8×16 socket head bolts with T-nuts for the rail.
 
-**Print:** rail face on the bed, for the fit-check *and* the final part — it's
-support-free, and layers stack inboard (X) so the pull (−Y) and the part's
-weight (−Z) load every layer in-plane rather than across the layer bond. Only
-ceilings are the 8 mm-deep window rims and ~2 mm teardrop caps. No brim needed
-(~70 cm² bed contact). Fit-check: 0.28 mm layers, 15 % gyroid. Load-bearing:
-PETG/ASA, ≥4 walls, 40–50 % infill. FDM holes shrink — add ~0.1 mm X-Y hole
-compensation if the M8 bolts bind; the bed-side bore countersinks already
-guard against first-layer squish.
+- Reach the upper rail bolts with a long ball-end 6 mm key, or a 1/4″ 6 mm bit
+  socket with at least a 100 mm extension, straight along the channel between
+  the gussets from beyond the shelf edge.
+- Seat the upper rail bolts as bare socket heads in the spot-faces, because
+  washers do not fit under the shelf. The two upper T-nuts sit 26 mm apart in
+  one rail slot, leaving about 6 mm of slack between 20 mm nuts.
+- Tighten the handbrake nuts from above with a bolt driver while holding each
+  nut from the side with an open-end wrench. A socket coming straight up from
+  below hits the lower rail-bolt heads on the rear pair.
+- Route the USB cable outboard of the gussets so it stays clear of the center
+  channel you need for the upper rail bolts.
+- With PETG, torque the M8 bolts to 3–4 N·m and re-torque them after a day,
+  since PETG creeps under clamping load. ASA holds torque without creeping.
 
-Measured interfaces, coordinate frame, rev 1 → rev 2 changes, and verified
-clearances: [SPEC.md](SPEC.md).
+## Print
+
+Print with the rail face on the bed for both a fit-check and the final part.
+This orientation needs no supports, and layers stack inboard along X so the
+pull force (−Y) and part weight (−Z) load every layer in-plane rather than
+across the layer bond. The only ceilings are the 8 mm-deep window rims and
+about 2 mm teardrop caps. Bed contact is roughly 70 cm², so you do not need a
+brim.
+
+For a quick fit-check, use 0.28 mm layers and 15% gyroid infill. For the
+load-bearing part, use PETG or ASA, at least 4 walls, and 40–50% infill. Add
+about 0.1 mm of X-Y hole compensation if your M8 bolts bind; the bed-side bore
+countersinks already absorb first-layer squish.
+
+Measured interfaces, the coordinate frame, revision 1 to 2 changes, and
+verified clearances are in [SPEC.md](SPEC.md).

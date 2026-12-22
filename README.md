@@ -1,3 +1,5 @@
+<img src="site/public/favicon.svg" width="96" height="96" alt="CADastrophe logo: a little boat going down by the stern">
+
 # CADastrophe
 
 Various 3d models and experiments in OpenSCAD, built with BOSL2, shared FDM
@@ -61,9 +63,9 @@ mounted on `OPENSCADPATH` automatically.
 ## Projects
 
 <!-- projects:start -->
-- **[bag-comb](projects/bag-comb/)** — Strip of snap slots that zip-ties to a perforated steel panel and holds big 50-80 l bags by a bunched corner
-- **[ebrake-bracket](projects/ebrake-bracket/)** — Gusseted L-bracket mounting a USB hall-effect handbrake to a GT Omega PRIME Lite 8040 side rail.
-- **[uniflag](projects/uniflag/)** — Three-body mount for a Pimoroni Cosmic Unicorn (32×32 LED matrix running the uniflag SimHub flag) on the outboard upright of a GT Omega PRIME Lite 8040 rig — screen yawed 25° toward the seat
+- **[bag-comb](projects/bag-comb/)** — A snap-slot strip that zip-ties to a perforated steel panel and holds six 50–80 l bags.
+- **[ebrake-bracket](projects/ebrake-bracket/)** — An L-bracket that mounts a USB hall-effect handbrake to a GT Omega PRIME Lite 8040 side rail.
+- **[uniflag](projects/uniflag/)** — Mounts a Pimoroni Cosmic Unicorn running uniflag on a GT Omega PRIME Lite upright, angled 25°.
 <!-- projects:end -->
 
 The [gallery site](https://nickolaj-jepsen.github.io/CADastrophe/) is the

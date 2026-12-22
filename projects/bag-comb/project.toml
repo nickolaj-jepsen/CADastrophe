@@ -2,19 +2,19 @@
 
 [project]
 title = "Bag comb"
-description = "Strip of snap slots that zip-ties to a perforated steel panel and holds big 50-80 l bags by a bunched corner"
+description = "A snap-slot strip that zip-ties to a perforated steel panel and holds six 50–80 l bags."
 status = "wip"
 printed = false
 tags = ["storage", "bags", "perforated-panel", "zip-tie"]
 
 [print]
-material = "PLA (PETG if it hangs somewhere hot)"
+material = "PLA (or PETG in hot spaces)"
 layer_height_mm = 0.2
 infill = "15%"
 walls = 4
 supports = false
-orientation = "as exported: shelf underside on the bed, back plate leaning 12° over it, so layers run along the fingers"
-notes = "Print the coupon first and set `neck` to the throat that grips your bags. The tie windows bridge ~20 mm; no supports needed."
+orientation = "As exported, with the shelf underside on the bed and the back plate leaning 12° over it, so layers run along the fingers."
+notes = "Print the coupon first and set neck to the throat that grips your bags without tearing them. The tie windows bridge about 20 mm without supports."
 max_bed = [256, 256, 256]
 
 # Flat grip test: three throats, narrowest at the clipped corner.
@@ -76,6 +76,6 @@ defines = ['part="collide"']
 expect_empty = true
 
 [[bom]]
-name = "Zip tie, 4.8 × 200 mm (strip → panel)"
+name = "Zip tie, 4.8 × 200 mm"
 qty = 2
-spec = "per strip; one through each pair of windows and two holes in the panel"
+spec = "Per strip, threaded through each pair of windows and two panel holes"

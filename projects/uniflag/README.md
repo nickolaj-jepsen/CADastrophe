@@ -1,41 +1,49 @@
 # uniflag
 
-Mount for a Pimoroni Cosmic Unicorn (32×32 LED matrix running
-[uniflag](https://github.com/nickolaj-jepsen/uniflag) as a SimHub virtual
-flag) on the outboard face of the right wheel-deck upright of a GT Omega
-PRIME Lite (8040 profile). Screen faces the driver, yawed 25° toward the
-seat. Three print bodies in one STL (`part="plate"` default — split objects
-in the slicer); design rationale and DXF-exact board data in
-[SPEC.md](SPEC.md) and [docs/](docs/).
+A three-part mount for a Pimoroni Cosmic Unicorn running
+[uniflag](https://github.com/nickolaj-jepsen/uniflag) as a SimHub virtual flag.
+It bolts to the outboard face of the right wheel-deck upright on a GT Omega
+PRIME Lite 8040 rig and angles the 32×32 LED screen 25° toward the seat. The
+default export puts all three bodies on one print plate, or you can download
+each part on its own.
 
-**Parts:** `bracket` (rail plate + short leaning wall), `frame` (rear ring
-the board drops into, extended into a flat M5 bolt flange), `ring` (front
-clamp ring; sensor window in the left lip). Render/verify one body
-with `scad render uniflag --tag frame -D 'part="frame"'`; `part="assembly"`
-shows the fit, `part="collide"` must render empty.
+## Parts
 
-**Key params:** `gap=42` (rail → board edge, fits the 30 mm micro-B boot),
-`yaw=25`, `chan_slack=0.35` (board float), `bd_clr=0.4`,
-`usb_y`/`btnl_y`/`btnr_y` (edge windows), `m5_rows`/`col_sp` (flange bolt
-grid), `m8_y` rows, `board_y0`.
+- **Bracket:** bolts to the 8040 rail and carries the leaning wall.
+- **Frame:** the rear housing the board drops into, extended into a flat M5
+  flange.
+- **Ring:** the front clamp ring, with a sensor window in the left lip.
 
-**Hardware:** 4× M8×14 + T-nuts (rail), 4× M5×30 + washers + nuts (flange →
-wall; socket heads sink into flange counterbores, nuts on the monitor side),
-5× M4×14 + nuts (ring → frame; nuts drop into the back-opening pockets).
+## Assembly
 
-**Assembly:** bracket to the rail with M8s, slide to height, tighten →
-**M4 nuts into the frame's back pockets first** (the wall covers the
-bottom-left pocket once mounted) → frame onto the wall, M5×30s through the
-front counterbores, washer + nut behind the wall (before the board goes in —
-the ring overlaps the counterbore mouths) → board into the frame → ring on,
-M4s from the front. Zip-tie the USB cable through the wall-foot slots below
-the plug tunnel.
+Follow this order so every fastener stays reachable:
 
-**Print (Bambu A1):** all bodies lie print-ready in the plate — bracket
-rail-face down (25° wall is self-supporting, M5 bores teardropped), frame
-back-face down (notches open upward), ring front-face down. PETG (the A1 is
-open-frame — ASA will warp at this footprint), 0.2 mm layers, ≥4 walls,
-40–50 % infill, **no supports**; no bridges beyond trivial spans (nut-pocket
-floors, zip-slot ceilings). Use a 5 mm brim on the frame
-and ring and a textured PEI sheet against corner lift; the bracket plate's
-big rounded corners + elephant-foot chamfer are the warp relief.
+1. Bolt the bracket to the rail with four M8×14 socket head bolts and T-nuts,
+   slide it to height, and tighten it down.
+2. Drop all five M4 hex nuts into the back pockets of the frame before mounting
+   the frame, because the bracket wall blocks the bottom-left pocket once it is
+   attached.
+3. Mount the frame to the bracket wall with four M5×30 socket head bolts,
+   washers, and nuts. Put the socket heads in the front counterbores and the
+   washers and nuts behind the wall, before the board goes in, since the clamp
+   ring covers the counterbore mouths.
+4. Set the Cosmic Unicorn into the frame.
+5. Fit the front clamp ring and fasten it with five M4×14 bolts from the front.
+6. Zip-tie the USB cable through the wall-foot slots below the plug tunnel.
+
+## Print
+
+All three bodies already lie flat in the exported plate: the bracket sits
+rail-face down (its 25° wall self-supports and the M5 bores are teardropped),
+the frame sits back-face down with the notches open upward, and the ring sits
+front-face down.
+
+Print in PETG on an open-frame printer such as the Bambu A1, because ASA warps
+at this footprint. Use 0.2 mm layers, at least 4 walls, 40–50% infill, and no
+supports. The only bridges are short spans over the nut-pocket floors and
+zip-tie slot ceilings. Add a 5 mm brim on the frame and ring and print on a
+textured PEI sheet to keep the corners down; the bracket already has large
+rounded corners and an elephant-foot chamfer for warp relief.
+
+Design rationale and DXF-exact board dimensions are in [SPEC.md](SPEC.md) and
+[docs/](docs/).

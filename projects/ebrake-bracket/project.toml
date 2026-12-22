@@ -2,7 +2,7 @@
 
 [project]
 title = "E-brake bracket"
-description = "Gusseted L-bracket mounting a USB hall-effect handbrake to a GT Omega PRIME Lite 8040 side rail."
+description = "An L-bracket that mounts a USB hall-effect handbrake to a GT Omega PRIME Lite 8040 side rail."
 status = "released"
 printed = true
 tags = ["sim-racing", "bracket", "8040-profile", "handbrake"]
@@ -10,11 +10,11 @@ tags = ["sim-racing", "bracket", "8040-profile", "handbrake"]
 [print]
 material = "PETG or ASA"
 layer_height_mm = 0.2
-infill = "40-50% (fit-check: 15% gyroid at 0.28 mm)"
+infill = "40–50% (15% gyroid for a fit-check)"
 walls = 4
 supports = false
-orientation = "rail face on the bed — support-free, layers loaded in-plane"
-notes = "FDM holes shrink: add ~0.1 mm X-Y hole compensation if the M8 bolts bind. PETG creeps: ~3-4 N·m on the M8s, re-torque after a day."
+orientation = "Rail face on the bed, support-free, so every layer loads in-plane."
+notes = "Add about 0.1 mm of X-Y hole compensation if the M8 bolts bind. With PETG, torque the M8s to 3–4 N·m and re-torque them after a day."
 max_bed = [256, 256, 256]
 
 [[checks]]
@@ -30,18 +30,19 @@ expect_bodies = 1
 expect_z0 = true
 
 [[bom]]
-name = "M8 bolt + nut (handbrake → shelf)"
+name = "M8 bolt and nut"
 qty = 4
+spec = "Handbrake baseplate to shelf"
 
 [[bom]]
-name = "M8×16 socket head + 8040 T-nut (leg → rail)"
+name = "M8×16 socket head bolt and 8040 T-nut"
 qty = 4
-spec = "ISO 4762; upper pair needs a long ball-end 6 mm key"
+spec = "ISO 4762, bracket leg to rail; the upper pair needs a long ball-end 6 mm key"
 
 [[links]]
-label = "ODDOR handbrake (the part this mounts)"
+label = "ODDOR handbrake"
 url = "https://www.aliexpress.com/store/1103335664"
 
 [[links]]
-label = "As bought (\"Laroal 64 Bit\")"
+label = "Amazon listing (\"Laroal 64 Bit\")"
 url = "https://www.amazon.de/-/en/dp/B0F17VZ6LT"

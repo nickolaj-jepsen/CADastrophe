@@ -1,8 +1,8 @@
 # Metadata for the gallery site and release pipeline. `scad validate uniflag`.
 
 [project]
-title = "uniflag — Cosmic Unicorn mount"
-description = "Three-body mount for a Pimoroni Cosmic Unicorn (32×32 LED matrix running the uniflag SimHub flag) on the outboard upright of a GT Omega PRIME Lite 8040 rig — screen yawed 25° toward the seat"
+title = "Cosmic Unicorn mount"
+description = "Mounts a Pimoroni Cosmic Unicorn running uniflag on a GT Omega PRIME Lite upright, angled 25°."
 status = "wip"
 printed = true
 tags = ["sim-racing", "8040-profile", "led-matrix", "cosmic-unicorn", "mount"]
@@ -47,32 +47,33 @@ defines = ['part="collide"']
 expect_empty = true
 
 [print]
-material = "PETG (A1 is open-frame — ASA warps at this footprint)"
+material = "PETG"
 layer_height_mm = 0.2
-infill = "40-50%"
+infill = "40–50%"
 walls = 4
 supports = false
-orientation = "all flat in the plate: bracket rail-face down (25° wall self-supports, M5 bores teardropped), frame back-face down (notches open upward), ring front-face down"
-notes = "5 mm brim on frame and ring; textured PEI against corner lift. No supports, no bridges beyond trivial spans (nut-pocket floors, zip-slot ceilings). Modelled, geometry-verified, and test-printed."
+orientation = "All three bodies lie print-ready on the plate: bracket rail-face down, frame back-face down, and clamp ring front-face down."
+notes = "Use PETG on an open-frame printer (ASA warps at this footprint) with a 5 mm brim on the frame and ring over textured PEI. No supports are needed."
 
 [[bom]]
-name = "M8×14 socket head + 8040 T-nut (bracket → rail)"
+name = "M8×14 socket head bolt and 8040 T-nut"
 qty = 4
+spec = "Bracket plate to rail"
 
 [[bom]]
-name = "M5×30 socket head + washer + nut (frame flange → wall)"
+name = "M5×30 socket head bolt, washer, and nut"
 qty = 4
-spec = "heads sink into front counterbores; washers + nuts on the wall's monitor side"
+spec = "Frame flange to bracket wall, with heads in the front counterbores and nuts behind the wall"
 
 [[bom]]
-name = "M4×14 + hex nut (ring → board → frame sandwich)"
+name = "M4×14 bolt and hex nut"
 qty = 5
-spec = "captive nuts drop into the frame's back-opening pockets"
+spec = "Clamps the ring, board, and frame together with captive nuts in the back pockets"
 
 [[links]]
-label = "uniflag firmware (the SimHub virtual flag this displays)"
+label = "uniflag firmware"
 url = "https://github.com/nickolaj-jepsen/uniflag"
 
 [[links]]
-label = "Pimoroni Cosmic Unicorn (the board this holds)"
+label = "Pimoroni Cosmic Unicorn"
 url = "https://shop.pimoroni.com/products/cosmic-unicorn"
