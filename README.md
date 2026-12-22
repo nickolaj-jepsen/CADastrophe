@@ -1,6 +1,7 @@
 # CADastrophe
 
-Various 3d models and experiments in OpenSCAD.
+Various 3d models and experiments in OpenSCAD, built with BOSL2, shared FDM
+helpers, and Nix reproducibility.
 
 **Browse the gallery:** <https://nickolaj-jepsen.github.io/CADastrophe/> — every
 project with interactive 3D preview, multi-view renders, print settings, BOM,
@@ -14,49 +15,62 @@ rebuilt automatically on every push to `main`. Stable URLs:
 ## Quick start
 
 ```sh
-nix develop          # or: direnv allow   (auto-loads the shell)
-scad list            # see projects
-scad new my-part     # scaffold projects/my-part/ (.scad + README + project.toml)
-scad render my-part  # headless PNG with axis rulers + bbox overlay -> output/
-scad verify my-part  # geometry report: watertight, bbox, volume, shells
-scad site --serve    # build the gallery site locally and preview on :8000
+nix develop                  # or: direnv allow (auto-loads the shell)
+scad list                    # see projects
+scad new my-part             # scaffold projects/my-part/ (.scad + README + project.toml)
+scad inspect my-part --all   # single-build geometry report + echoes/warnings + renders
+scad check --all             # run project.toml checks, parts, and sweeps
+scad docs cuboid             # offline version-exact BOSL2 + cadastrophe docs
+scad sweep my-part --sweep w=20,30,40 --expect-z0
+scad diff my-part HEAD       # numeric + visual delta against a git ref
+scad site --serve            # build the gallery site locally and preview on :8000
 ```
 
 Reproducible exports straight from source:
 
 ```sh
 nix build .#ebrake-bracket   # -> result/ebrake-bracket.stl + .3mf
-nix build               # the whole gallery (all STL + 3MF)
-nix flake check         # geometry gate: every part must be watertight
+nix build                    # the whole gallery (all STL + 3MF)
+nix flake check              # geometry gate, checks, sweeps, tests, index check
 ```
 
 ## Project metadata
 
 Each project may carry a `projects/<name>/project.toml` (all keys optional):
-title, description, status (`wip`/`released`), tags, print settings, a bill of
-materials, related links, and — for multi-part projects — `[[parts]]` entries
-that add per-part `<name>-<part>.stl/.3mf` artifacts. The gallery site, the
-release pipeline, and the Nix derivations all consume it. `scad validate
-<name|--all>` checks it against the schema.
+title, description, status (`wip`/`released`), `printed`, tags, print settings
+(including `max_bed`), a bill of materials, related links, `[[parts]]` entries
+that add per-part `<name>-<part>.stl/.3mf` artifacts (or `render_only = true`
+gallery views), `[[checks]]` (including `expect_empty = true` collision checks),
+and `[[sweeps]]`. `scad validate <name|--all>` checks the schema;
+`scad check --all` executes all checks and sweeps.
+
+## Shared library
+
+Reusable FDM helpers and hardware constants live in
+[`lib/cadastrophe/`](lib/cadastrophe/) (`fdm.scad` and `hardware.scad`) and are
+mounted on `OPENSCADPATH` automatically.
 
 ## Automation
 
-- **CI** (`.github/workflows/ci.yml`): PRs run `nix flake check` (every STL
-  must build and be watertight) and `scad validate --all`.
+- **CI** (`.github/workflows/ci.yml`): PRs run `nix flake check` and
+  `scad validate --all`.
 - **Publish** (`.github/workflows/publish.yml`): pushes to `main` rebuild all
   artifacts, replace the rolling `latest` release, and deploy the gallery site
   to GitHub Pages.
 
 ## Projects
 
-- **[ebrake-bracket](projects/ebrake-bracket/)** — handbrake mount for a GT Omega
-  PRIME Lite 8040 side rail.
+<!-- projects:start -->
+- **[ebrake-bracket](projects/ebrake-bracket/)** — Gusseted L-bracket mounting a USB hall-effect handbrake to a GT Omega PRIME Lite 8040 side rail.
+- **[uniflag](projects/uniflag/)** — Three-body mount for a Pimoroni Cosmic Unicorn (32×32 LED matrix running the uniflag SimHub flag) on the outboard upright of a GT Omega PRIME Lite 8040 rig — screen yawed 25° toward the seat
+<!-- projects:end -->
 
 The [gallery site](https://nickolaj-jepsen.github.io/CADastrophe/) is the
 canonical, always-current list.
 
 ## Agentic development
 
-This repo ships a Claude skill at [`.claude/skills/openscad/`](.claude/skills/openscad/SKILL.md)
-and the `scad` tool, which together give an agent a full feedback loop for authoring
-correct parametric geometry without a GUI. See [CLAUDE.md](CLAUDE.md).
+Repository rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` symlinks to it),
+with skills at [`.claude/skills/openscad/`](.claude/skills/openscad/SKILL.md)
+and [`.claude/skills/cad-audit/`](.claude/skills/cad-audit/SKILL.md) (mirrored
+under `.agents/skills/`).
