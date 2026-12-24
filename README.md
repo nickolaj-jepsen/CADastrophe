@@ -65,6 +65,7 @@ mounted on `OPENSCADPATH` automatically.
 <!-- projects:start -->
 - **[bag-comb](projects/bag-comb/)** — A snap-slot strip that zip-ties to a perforated steel panel and holds six 50–80 l bags.
 - **[ebrake-bracket](projects/ebrake-bracket/)** — An L-bracket that mounts a USB hall-effect handbrake to a GT Omega PRIME Lite 8040 side rail.
+- **[magnet-puck](projects/magnet-puck/)** — A puck with two glued-in ring magnets that hooks into a perforated steel panel and pinches one 50–80 l bag to it.
 - **[uniflag](projects/uniflag/)** — Mounts a Pimoroni Cosmic Unicorn running uniflag on a GT Omega PRIME Lite upright, angled 25°.
 <!-- projects:end -->
 

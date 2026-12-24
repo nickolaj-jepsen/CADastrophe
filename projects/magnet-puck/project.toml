@@ -1,0 +1,74 @@
+# Metadata for the gallery site and release pipeline. `scad validate magnet-puck`.
+
+[project]
+title = "Magnet puck"
+description = "A puck with two glued-in ring magnets that hooks into a perforated steel panel and pinches one 50–80 l bag to it."
+status = "wip"
+printed = false
+tags = ["storage", "bags", "perforated-panel", "magnet"]
+
+[print]
+material = "PLA"
+layer_height_mm = 0.2
+infill = "15%"
+walls = 3
+supports = false
+orientation = "As exported, with the smooth front on the bed and the hook pointing up."
+notes = "Print one, glue its magnets in, and yank a real bag from it before printing the rest."
+max_bed = [256, 256, 256]
+
+# Render-only: a row of pucks on the panel, one bag pulled off.
+[[parts]]
+name = "assembly"
+defines = ['part="assembly"']
+render_only = true
+
+# The overhang is the step behind the hook: 7 mm wide, 52-61 degrees from vertical.
+[[checks]]
+name = "default"
+expect_bodies = 1
+expect_euler = 2
+expect_z0 = true
+max_overhang_area = 55
+
+[[checks]]
+name = "collide"
+defines = ['part="collide"']
+expect_empty = true
+
+# Lifting the lip by up to 14 degrees loads a bag, and nothing may jam on the way.
+[[sweeps]]
+name = "tip"
+var = "tip"
+values = [4, 8, 11, 14]
+defines = ['part="collide"']
+expect_empty = true
+
+[[sweeps]]
+name = "sheet-thickness"
+var = "sheet_t"
+values = [1, 1.5, 2.7]
+defines = ['part="collide"', 'tip=14']
+expect_empty = true
+
+[[sweeps]]
+name = "hole-size"
+var = "hole_d"
+values = [9.5, 10.5]
+defines = ['part="collide"', 'tip=14']
+expect_empty = true
+
+[[sweeps]]
+name = "magnets"
+var = "magnets"
+values = [1, 2, 3]
+expect_bodies = 1
+expect_z0 = true
+
+[[bom]]
+name = "Neodymium ring magnet, 17 × 2 mm, 5 mm hole"
+qty = 2
+spec = "Per puck, stacked and glued into the pocket"
+
+[[bom]]
+name = "Superglue gel or two-part epoxy"
