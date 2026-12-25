@@ -2,7 +2,7 @@
 
 [project]
 title = "Magnet puck"
-description = "A puck with two glued-in ring magnets that hooks into a perforated steel panel and pinches one 50–80 l bag to it."
+description = "A puck with two slide-in ring magnets that hooks into a perforated steel panel and pinches one 50–80 l bag to it."
 status = "wip"
 printed = false
 tags = ["storage", "bags", "perforated-panel", "magnet"]
@@ -14,8 +14,13 @@ infill = "15%"
 walls = 3
 supports = false
 orientation = "As exported, with the smooth front on the bed and the hook pointing up."
-notes = "Print one, glue its magnets in, and yank a real bag from it before printing the rest."
+notes = "Let the slicer bridge the roof over the magnet slot, 17 mm wall to wall. Print one, slide its magnets in, and yank a real bag from it before printing the rest."
 max_bed = [256, 256, 256]
+
+# The open pocket: more grip, but the magnets need glue.
+[[parts]]
+name = "glued"
+defines = ['hold="glue"']
 
 # Render-only: a row of pucks on the panel, one bag pulled off.
 [[parts]]
@@ -23,17 +28,32 @@ name = "assembly"
 defines = ['part="assembly"']
 render_only = true
 
-# The overhang is the step behind the hook: 7 mm wide, 52-61 degrees from vertical.
+# 279 mm2 is the roof over the slot, bridged. The rest is the step behind the
+# hook: 7 mm wide, 52-61 degrees from vertical.
 [[checks]]
 name = "default"
+expect_bodies = 1
+expect_euler = 2
+expect_z0 = true
+max_overhang_area = 335
+max_unsupported_ceiling = 1
+
+[[checks]]
+name = "collide"
+defines = ['part="collide"']
+expect_empty = true
+
+[[checks]]
+name = "glued"
+defines = ['hold="glue"']
 expect_bodies = 1
 expect_euler = 2
 expect_z0 = true
 max_overhang_area = 55
 
 [[checks]]
-name = "collide"
-defines = ['part="collide"']
+name = "glued-collide"
+defines = ['hold="glue"', 'part="collide"', 'tip=14']
 expect_empty = true
 
 # Lifting the lip by up to 14 degrees loads a bag, and nothing may jam on the way.
@@ -58,6 +78,22 @@ values = [9.5, 10.5]
 defines = ['part="collide"', 'tip=14']
 expect_empty = true
 
+# Closed slits would lock the catch and raise the genus.
+[[checks]]
+name = "small-magnet"
+defines = ['mag_d=15']
+expect_bodies = 1
+expect_euler = 2
+expect_z0 = true
+
+# The magnets slide in with the catch pressed aside.
+[[sweeps]]
+name = "insert"
+var = "magnets"
+values = [1, 2, 3]
+defines = ['part="insert"']
+expect_empty = true
+
 [[sweeps]]
 name = "magnets"
 var = "magnets"
@@ -68,7 +104,8 @@ expect_z0 = true
 [[bom]]
 name = "Neodymium ring magnet, 17 × 2 mm, 5 mm hole"
 qty = 2
-spec = "Per puck, stacked and glued into the pocket"
+spec = "Per puck, stacked. Three make up for most of the grip the roof costs."
 
 [[bom]]
 name = "Superglue gel or two-part epoxy"
+spec = "Only for the glued version"

@@ -1,7 +1,11 @@
 // =====================================================================
 //  Magnet puck — hooks into one hole of a perforated steel panel and
-//  pinches the corner of a big (50-80 l) bag to the steel with glued-in
-//  ring magnets. Yank the bag down to take it.
+//  pinches the corner of a big (50-80 l) bag to the steel with ring
+//  magnets. Yank the bag down to take it.
+//
+//  The magnets slide in from the side, past a springy catch and under a thin
+//  roof that they press against, so nothing is glued. hold = "glue" is the
+//  open pocket instead: more grip, but the magnets pull at the glue.
 //
 //  Film grips the puck as hard as it grips the steel, so without the hook
 //  a pulled bag would take the puck along.
@@ -16,14 +20,25 @@ include <cadastrophe/fdm.scad>
 include <cadastrophe/hardware.scad>
 $fa = 2; $fs = 0.5;
 
-part = "puck"; // [puck, assembly, collide]
+part = "puck"; // [puck, assembly, collide, insert]
+hold = "slot"; // [slot, glue]
 
-/* [Magnets - rings, stacked and glued into an open pocket] */
+/* [Magnets - rings, stacked] */
 magnets  = 2;      // per puck; two pull about twice as hard as one
 mag_d    = 17;
 mag_t    = 2;      // each
 mag_bore = 5;      // ghost only
 mag_fit  = 0.4;    // pocket diameter clearance
+
+/* [Slot] */
+roof     = 0.4;    // plastic between magnet and film, 2 layers: every 0.2 mm costs about 15% of the pull
+play     = 0.4;    // slot height clearance; leaves room for the bridged roof to sag
+grab     = 0.6;    // the catch stands this far in the stack's way
+tongue_w = 8;
+tongue_l = 11;     // root to catch; shorter is stiffer and strains the plastic more
+slit     = 1;
+
+/* [Glue] */
 proud    = 0.2;    // the stack stands out of the plastic by this, so it touches the film
 
 /* [Puck] */
@@ -49,17 +64,23 @@ bag_drop = 320;    // drawn length only; real bags hang ~800
 // --- derived (mm) ---
 lap      = CADA_LAP;
 pocket_d = mag_d + mag_fit;
-pocket_t = magnets * mag_t - proud;
-thick    = pocket_t + skin;
+slotted  = hold == "slot";
+pocket_t = magnets * mag_t + (slotted ? play : -proud);
+cover    = slotted ? roof : 0;
+thick    = skin + pocket_t + cover;
+mag_y    = slotted ? -roof : proud;  // outer face of the stack, seated
+hook_y   = slotted ? -proud : 0;     // so the hook meets the sheet alike in both versions
+mouth    = width / 2;                // the slot opens towards +x
+strain   = 1.5 * skin * grab / tongue_l^2;
 hook_w   = 0.7 * hole_d;
 hook_low = -0.26 * hole_d;   // clears the hole's back rim while the puck tips 14 degrees
 neck_z   = -3;
-lip_top  = -reach - pocket_d / 2 - 0.9;
+lip_top  = -reach - pocket_d / 2 - (slotted ? 2 : 0.9); // the roof's strands need wall to land on
 lip_end  = -reach - lip - (width - 6) / 2;
-gap      = proud + film_t;   // puck back to panel face, with a bag in
+gap      = max(mag_y, 0) + film_t;   // puck back to panel face, with a bag in
 
 // Hook side view [y, z]. The step behind the sheet holds until the lip is
-// lifted about 22 degrees (17 on 1 mm sheet, see SPEC.md). The slope at
+// lifted about 22 degrees (16 on 1 mm sheet, see SPEC.md). The slope at
 // the root is there because an outward pull splits the layers in that corner.
 hook_path = [[-1.5, hook_low], [4.6, hook_low], [7.8, hook_low + 3.2], [8.8, 7.2], [7.4, 8.4],
              [4.4, 4.6], [3.2, 2.4], [1.1, 2.4], [0, 3.5], [-1.5, 3.5]];
@@ -72,6 +93,13 @@ sag  = rim + hook_low;
 bite = hook_top - sag - rim; // hook tip above the hole's top rim, at rest
 
 assert(magnets >= 1 && magnets == floor(magnets), "magnets must be a whole number");
+assert(slotted || hold == "glue", str("unknown hold: ", hold));
+assert(!slotted || roof >= 0.4, "roof needs two layers");
+assert(!slotted || play >= 0.2, "no room for the bridged roof to sag");
+assert(!slotted || grab >= 0.5, "a rounded magnet edge would slip past the catch");
+assert(!slotted || strain <= 0.015, "tongue bends too far for PLA: lengthen it or reduce grab");
+assert(!slotted || mouth - pocket_d / 2 >= 2, "no room for the catch: raise width");
+assert(!slotted || pocket_d - tongue_w - 2 * slit >= 4, "tongue leaves too little floor under the magnets");
 assert(proud >= 0 && proud < mag_t / 2, "the outer magnet needs at least half its rim in the pocket");
 assert(skin >= 1.2, "plastic in front of the magnets < 1.2 mm");
 assert(thick >= 3 && lip_t < thick, "puck too thin for its lip and hook root");
@@ -89,26 +117,57 @@ echo(str("puck ", thick, " mm thick; pocket ", pocket_d, " x ", pocket_t, " mm f
 // puck (wall frame)
 // ---------------------------------------------------------------------
 // Disc on the xz plane, front (-Y) rim chamfered.
-module lobe(d, z) translate([0, 0, z]) xrot(90) cyl(d = d, h = thick, chamfer2 = foot_ch, anchor = BOTTOM);
+module lobe(d, z, x = 0) translate([x, 0, z]) xrot(90) cyl(d = d, h = thick, chamfer2 = foot_ch, anchor = BOTTOM);
+
+// The slot needs square shoulders, so that both ends of the roof's open edge land on wall.
+module middle() {
+    lobe(width, -reach);
+    if (slotted) for (s = [-1, 1]) lobe(3, -reach + s * (width - 3) / 2, mouth - 1.5);
+}
 
 module along_x(w) { rotate([90, 0, 90]) linear_extrude(w, center = true) children(); }
 
-module puck() {
+// Solid between y0 and y1 from an [x, z] outline measured from the magnet's centre.
+module across_y(y0, y1) translate([0, y1, -reach]) xrot(90) linear_extrude(y1 - y0) children();
+
+module slot(flex = 0) {
+    floor_y = -cover - pocket_t;
+    difference() {
+        across_y(floor_y, -cover) hull() { circle(d = pocket_d); right(mouth) rect([2 * lap, pocket_d]); }
+        // Catch: a ramp for the way in, square to the magnets' rim on the way out.
+        // flex is how far the tongue is bent aside.
+        difference() {
+            h = play + grab - flex;
+            translate([0, 0, -reach]) linear_extrude(tongue_w - 0.4, center = true)
+                polygon([[mouth - 4, floor_y - lap], [mouth - 0.1 + lap / h, floor_y - lap],
+                         [mouth - 1.1, floor_y + h], [mouth - 4, floor_y + h]]);
+            across_y(floor_y - 2 * lap, 0) circle(d = pocket_d);
+        }
+    }
+    // the roof stops just past the magnets
+    across_y(-cover - lap, lap) translate([pocket_d / 2 + 0.5, -pocket_d / 2 - CADA_EPS]) square([mouth, pocket_d + 2 * CADA_EPS]);
+    // two slits free a tongue in the front skin
+    for (s = [-1, 1]) across_y(-thick - lap, floor_y + lap)
+        translate([pocket_d / 2 - tongue_l, s * (tongue_w + slit) / 2])
+            hull() { circle(d = slit); right(tongue_l + mouth - pocket_d / 2 + lap) circle(d = slit); }
+}
+
+module puck(flex = 0) {
     difference() {
         union() {
             // A drop no bigger than the ring needs, to save plastic and time
-            hull() { lobe(neck_w, neck_z); lobe(width, -reach); }
-            hull() { lobe(width, -reach); lobe(width - 6, -reach - lip); }
+            hull() { lobe(neck_w, neck_z); middle(); }
+            hull() { middle(); lobe(width - 6, -reach - lip); }
         }
         // back leans away at the bottom for a fingernail...
         along_x(2 * width) polygon([[0, lip_top], [lip_t - thick, lip_end], [lip_t - thick, lip_end - lap],
                                     [lap, lip_end - lap], [lap, lip_top]]);
         // ...and at the top, so the puck can tip open
         along_x(2 * width) polygon([[0, 2], [-12, 14], [lap, 14], [lap, 2]]);
-        // open pocket: 0.6 mm of plastic over a magnet this thin would cost half its pull
-        translate([0, lap, -reach]) xrot(90) cyl(d = pocket_d, h = pocket_t + lap, anchor = BOTTOM);
+        if (slotted) slot(flex);
+        else across_y(-pocket_t, lap) circle(d = pocket_d);
     }
-    along_x(hook_w) polygon(hook_path);
+    translate([0, hook_y, 0]) along_x(hook_w) polygon(hook_path);
 }
 
 // ---------------------------------------------------------------------
@@ -128,7 +187,7 @@ module panel(w, h) {
 
 module magnet_stack()
     color("#cfd3d6") for (i = [0 : magnets - 1])
-        translate([0, proud - i * mag_t, -reach]) xrot(90)
+        translate([0, mag_y - i * mag_t, -reach]) xrot(90)
             tube(od = mag_d, id = mag_bore, h = mag_t, anchor = BOTTOM);
 
 // Lifted by the lip: the puck turns about a line just above the hole's centre.
@@ -153,8 +212,15 @@ else if (part == "collide") {
         tipped() puck();
         union() {
             panel(4 * mesh_col, 6 * mesh_p);
-            tipped() translate([0, 0.05, 0]) magnet_stack();
+            tipped() translate([0, slotted ? -0.05 : 0.05, 0]) magnet_stack();
         }
+    }
+}
+else if (part == "insert") {
+    // must render EMPTY: the stack slides in with the catch pressed aside
+    intersection() {
+        puck(flex = grab + 0.05);
+        translate([0, -0.02, 0]) hull() { magnet_stack(); right(2 * mag_d) magnet_stack(); }
     }
 }
 else if (part == "assembly") {

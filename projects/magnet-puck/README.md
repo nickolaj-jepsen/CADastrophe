@@ -11,12 +11,34 @@ or some wind could shake bags out of a friction slot.
 
 ## Magnets
 
-The pocket fits two stacked 17 × 2 mm neodymium rings with a 5 mm hole. Set
-`magnets = 1` for a thinner puck with roughly half the grip, or change `mag_d`
-and `mag_t` for other sizes.
+The slot fits two stacked 17 × 2 mm neodymium rings with a 5 mm hole. No glue is
+needed: they press against a thin roof on the panel side, and a springy catch
+keeps them from sliding out.
 
 1. Snap two rings together, keeping your fingertips clear. If they push apart,
-   turn one over.
+   turn one over. The stack should measure 3.9–4.1 mm. Otherwise set `mag_t` to
+   half of what you measure.
+2. Check that nothing hangs from the roof inside the slot, and that both slits in
+   the front are open all the way through.
+3. Hold the puck in your hand, not flat on a table, because the tongue between
+   the slits bends out through the smooth front. Push the stack in from the side
+   until the catch snaps back behind it.
+4. Let the puck grab the panel through a scrap of bag and pull it off a few times.
+   The magnets should stay in.
+
+To get them out, push the catch towards the smooth front with a small screwdriver and
+draw the stack out with something made of steel.
+
+The roof keeps the magnets 0.4 mm off the bag, which costs roughly a third of
+their pull. Set `magnets = 3` to win most of it back. Change `mag_d` and `mag_t`
+for other sizes.
+
+### Glued version
+
+`hold = "glue"` (`magnet-puck-glued`) has an open pocket, so the magnets touch the
+bag and hold harder.
+
+1. Snap two rings together as above.
 2. Roughen the back and rim of the stack with fine sandpaper and wipe it clean.
 3. Glue the floor and the wall of the pocket, so both rings are held. The stack
    should stand about 0.2 mm proud of the plastic.
@@ -33,16 +55,19 @@ swing home. The magnets should land around the next hole straight down. The
 14 mm hole spacing was read off a photo. If yours differs, set `reach` to the
 distance between hole centres.
 
-Lifting the lip about 10 mm unhooks the puck, or less on thin sheet.
+Lifting the lip about 10 mm unhooks the puck, or about 8 mm on 1 mm sheet.
 
 ## Print
 
 Print the puck as exported, with the smooth front on the bed and no supports.
-Use PLA, 0.2 mm layers, 3 walls, and 15% infill. One puck takes about 2 g and
-10 minutes with a generic fast profile. The step behind the hook overhangs by up
+Use PLA, 0.2 mm layers, 3 walls, and 15% infill. One puck takes about 2.5 g
+and 15 minutes in PrusaSlicer at moderate speeds. The step behind the hook overhangs by up
 to 61°, but it is only 7 mm wide, and a little droop there does no harm.
 
-This design has not been test-printed yet. Print one, glue its magnets in, and
+The slot's roof is a 17 mm bridge, two layers thick. A slicer may suggest supports
+for it. Leave them off, because they would be stuck inside the slot.
+
+This design has not been test-printed yet. Print one, slide its magnets in, and
 yank a real bag from it before printing the rest. Pull one outward too, since
 that is the weak direction.
 
