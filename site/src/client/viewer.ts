@@ -15,12 +15,30 @@ type ThreeDeps = {
 
 const BODY_PALETTE = [0xd6d2c4, 0xc3beb0, 0xd8c3b0, 0xbec5be] as const;
 
-// Paint back faces one flat colour, so a section through a closed solid looks filled.
+// Paint back faces flat, so a section through a closed solid looks filled: one colour for a
+// printable part, each part's own colour with hatching in an assembly (same colour twice = no hatching).
 // Only while a section is on: otherwise the colour bleeds into the model's edges.
 const FLAT_BACK_FACES = `
 #if NUM_CLIPPING_PLANES > 0
-  if (!gl_FrontFacing) gl_FragColor = vec4(0.66, 0.34, 0.24, 1.0);
+  #ifdef FLIP_SIDED // THREE.BackSide swaps what counts as the front
+    bool isCut = gl_FrontFacing;
+  #else
+    bool isCut = !gl_FrontFacing;
+  #endif
+  if (isCut) {
+    float hatch = 1.0 - smoothstep(1.0, 2.0, abs(mod(gl_FragCoord.x + gl_FragCoord.y, 10.0) - 5.0));
+    gl_FragColor.rgb = mix(cutColor, hatchColor, hatch);
+  }
 #endif`;
+const CUT_COLOR = [0.66, 0.34, 0.24] as const;
+
+// Where OpenSCAD's iso picture looks from (rotation 55,0,25), so 3D continues it.
+const DEG = Math.PI / 180;
+const ISO_DIR = [
+  Math.sin(25 * DEG) * Math.sin(55 * DEG),
+  -Math.cos(25 * DEG) * Math.sin(55 * DEG),
+  Math.cos(55 * DEG),
+] as const;
 
 let threePromise: Promise<ThreeDeps> | null = null;
 let controlsInstalled = false;
@@ -80,8 +98,16 @@ type StaticViewInfo = {
   total: number;
 };
 
+type ModelInfo = {
+  url: string;
+  label: string;
+  maxBed: [number, number, number] | null;
+  /** Several parts in their own colours, instead of one printable file. */
+  assembly: boolean;
+};
+
 type ViewerEngine = {
-  loadModel: (url: string, seq: number, maxBed: [number, number, number] | null) => Promise<void>;
+  loadModel: (model: ModelInfo, seq: number) => Promise<void>;
   resetView: () => void;
   resize: () => void;
   setClipAxis: (axis: ClipAxis) => { min: number; max: number; value: number } | null;
@@ -262,8 +288,6 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
     renderer.localClippingEnabled = false;
     container.textContent = "";
     container.appendChild(renderer.domElement);
@@ -318,6 +342,8 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
     let currentMaxBed: [number, number, number] | null = null;
     let currentShowBed = false;
     let currentSize: { x: number; y: number; z: number } | null = null;
+    let currentIsAssembly = false;
+    let translucent: { outside: import("three").Material; cutFace: import("three").Mesh }[] = [];
     let fittedCam: import("three").Vector3 | null = null;
     let fittedTarget: import("three").Vector3 | null = null;
     let gizmoActive = false;
@@ -325,11 +351,19 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
     let rafId: number | null = null;
     const clock = new THREE.Clock();
 
+    function setToneMapping(neutral: boolean) {
+      renderer.toneMapping = neutral ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = neutral ? 0.6 : 1.05;
+    }
+
     function renderFrame() {
       if (disposed) return;
       const delta = Math.min(clock.getDelta(), 0.1);
       const updated = controls.update(delta);
+      // ACES bleaches the strong colours of an assembly. The gizmo shares the renderer and keeps ACES.
+      setToneMapping(currentIsAssembly);
       renderer.render(scene, camera);
+      setToneMapping(false);
       gizmo.render();
       if (updated || gizmoActive || gizmo.animating) {
         rafId = requestAnimationFrame(renderFrame);
@@ -393,6 +427,7 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
         disposeObject(currentGroup);
         currentGroup = null;
       }
+      translucent = [];
       currentSize = null;
     }
 
@@ -451,14 +486,23 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
       requestRender();
     }
 
+    function setClipping(on: boolean) {
+      renderer.localClippingEnabled = on;
+      // With depth on, the outside covers the cut face everywhere but at the cut.
+      for (const { outside, cutFace } of translucent) {
+        outside.depthWrite = on;
+        cutFace.visible = on;
+      }
+    }
+
     function setClipAxis(axis: ClipAxis): { min: number; max: number; value: number } | null {
       if (axis === "off" || !currentSize) {
-        renderer.localClippingEnabled = false;
+        setClipping(false);
         clipPlane.constant = Number.POSITIVE_INFINITY;
         requestRender();
         return null;
       }
-      renderer.localClippingEnabled = true;
+      setClipping(true);
       let min = 0;
       let max = currentSize.z;
       if (axis === "z") {
@@ -516,7 +560,7 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
       });
     }
 
-    async function loadModel(url: string, seq: number, maxBed: [number, number, number] | null): Promise<void> {
+    async function loadModel({ url, maxBed, assembly }: ModelInfo, seq: number): Promise<void> {
       const group = await loadRawGroup(url);
       if (seq !== loadSeq || disposed) {
         disposeObject(group);
@@ -539,25 +583,58 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
           mesh.geometry.dispose();
           mesh.geometry = creased;
         }
-        const oldMat = mesh.material;
-        if (Array.isArray(oldMat)) oldMat.forEach((m) => m.dispose());
-        else oldMat.dispose();
+        // The 3MF loader makes one mesh per colour; it sets opacity, but not `transparent`.
+        const fileMats = [mesh.material].flat() as import("three").MeshPhongMaterial[];
+        const { color: fileColor, opacity: fileOpacity } = fileMats[0]!;
+        fileMats.forEach((m) => m.dispose());
 
-        const color = BODY_PALETTE[idx % BODY_PALETTE.length]!;
-        const material = new THREE.MeshStandardMaterial({
-          color: meshes.length > 1 ? color : BODY_PALETTE[0],
-          metalness: 0.05,
-          roughness: 0.55,
-          side: THREE.DoubleSide,
-          clippingPlanes: [clipPlane],
-        });
-        material.onBeforeCompile = (shader) => {
-          shader.fragmentShader = shader.fragmentShader.replace(
-            "#include <dithering_fragment>",
-            `#include <dithering_fragment>\n${FLAT_BACK_FACES}`,
-          );
+        // The shader writes these straight to the screen, hence sRGB values.
+        const cutColor = new THREE.Color(...CUT_COLOR);
+        const hatchColor = cutColor.clone();
+        if (assembly) {
+          cutColor.copy(fileColor).convertLinearToSRGB().multiplyScalar(0.8);
+          const isDark = cutColor.r * 0.3 + cutColor.g * 0.59 + cutColor.b * 0.11 < 0.32;
+          hatchColor.copy(cutColor).lerp(new THREE.Color(isDark ? 0xffffff : 0x000000), 0.45);
+        }
+        const makeMaterial = (extra: import("three").MeshStandardMaterialParameters) => {
+          const material = new THREE.MeshStandardMaterial({
+            color: assembly ? fileColor : BODY_PALETTE[idx % BODY_PALETTE.length]!,
+            metalness: 0.05,
+            roughness: 0.55,
+            clippingPlanes: [clipPlane],
+            ...extra,
+          });
+          // Uniforms, not constants: three shares one program between materials with the same onBeforeCompile.
+          material.onBeforeCompile = (shader) => {
+            shader.uniforms.cutColor = { value: cutColor };
+            shader.uniforms.hatchColor = { value: hatchColor };
+            shader.fragmentShader =
+              "uniform vec3 cutColor;\nuniform vec3 hatchColor;\n" +
+              shader.fragmentShader.replace(
+                "#include <dithering_fragment>",
+                `#include <dithering_fragment>\n${FLAT_BACK_FACES}`,
+              );
+          };
+          return material;
         };
-        mesh.material = material;
+
+        if (!assembly || fileOpacity === 1) {
+          mesh.material = makeMaterial({ side: THREE.DoubleSide });
+          return;
+        }
+        // Only the outside: the far wall would show through it.
+        const outside = makeMaterial({ transparent: true, opacity: fileOpacity, depthWrite: false });
+        mesh.material = outside;
+        // three sorts translucent meshes by origin, so move it to the part's middle.
+        mesh.geometry.computeBoundingBox();
+        const mid = mesh.geometry.boundingBox!.getCenter(new THREE.Vector3());
+        mesh.geometry.translate(-mid.x, -mid.y, -mid.z);
+        mesh.position.copy(mid);
+        // `transparent` and renderOrder put the cut face after every outside.
+        const cutFace = new THREE.Mesh(mesh.geometry, makeMaterial({ side: THREE.BackSide, transparent: true }));
+        cutFace.renderOrder = 1;
+        mesh.add(cutFace);
+        translucent.push({ outside, cutFace });
       });
 
       group.updateMatrixWorld(true);
@@ -572,13 +649,16 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
       currentGroup = group;
       currentSize = { x: size.x, y: size.y, z: size.z };
       currentMaxBed = maxBed;
-      renderer.localClippingEnabled = false;
+      currentIsAssembly = assembly;
+      setClipping(false);
       clipPlane.constant = Number.POSITIVE_INFINITY;
 
       rebuildGridAndBed();
 
       fittedTarget = new THREE.Vector3(0, 0, size.z / 2);
-      fittedCam = new THREE.Vector3(diag * 0.9, -diag * 0.9, diag * 0.7);
+      fittedCam = assembly
+        ? new THREE.Vector3(...ISO_DIR).multiplyScalar(diag * 1.3).add(fittedTarget)
+        : new THREE.Vector3(diag * 0.9, -diag * 0.9, diag * 0.7);
       camera.near = Math.max(diag / 100, 0.05);
       camera.far = Math.max(diag * 25, 2000);
       camera.updateProjectionMatrix();
@@ -653,12 +733,13 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
     };
   }
 
-  function show3D(modelUrl: string, label: string, maxBed: [number, number, number] | null) {
-    if (!viewerEl || !modelUrl) return;
+  function show3D(model: ModelInfo) {
+    if (!viewerEl || !model.url) return;
     mode3d = true;
-    activeLabel = label || defaultLabel;
-    activeMaxBed = maxBed;
+    activeLabel = model.label || defaultLabel;
+    activeMaxBed = model.maxBed;
     resetClipControls();
+    engine?.setClipAxis("off");
     syncChrome();
 
     const seq = ++loadSeq;
@@ -670,10 +751,13 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
         if (!engine) engine = createEngine(viewerEl, deps);
         else engine.resize();
         engine.setShowBed(showBed);
-        return engine.loadModel(modelUrl, seq, maxBed);
+        return engine.loadModel(model, seq);
       })
       .then(() => {
-        if (seq === loadSeq) clearStatus();
+        if (seq !== loadSeq) return;
+        clearStatus();
+        // A section chosen while the model was loading
+        syncClipUI(engine?.setClipAxis(activeClipAxis) ?? null);
       })
       .catch(() => {
         if (seq === loadSeq) setError("Could not load the 3D model.");
@@ -687,21 +771,30 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
     syncChrome();
   }
 
+  /** The model behind a tab, or null when it only has pictures. */
+  function stageModel(sr: HTMLInputElement | null): ModelInfo | null {
+    const url = sr?.dataset.model || sr?.dataset.stl;
+    if (!sr || !url) return null;
+    return {
+      url,
+      label: sr.dataset.label ?? defaultLabel,
+      maxBed: parseMaxBed(sr.dataset.maxBed),
+      assembly: sr.dataset.kind === "assembly",
+    };
+  }
+
   toggleBtn?.addEventListener("click", () => {
     if (mode3d) {
       exit3D();
       return;
     }
     let sr = activeStageRadio();
-    if (sr && !sr.dataset.model && !sr.dataset.stl) {
-      // The assembled view has no model: move to the printable one, so tab and caption match it.
+    if (sr && !stageModel(sr)) {
+      // An assembled view without a model: move to the printable one, so tab and caption match it.
       sr = stageRadios.find((r) => r.value === "plate") ?? sr;
       sr.checked = true;
     }
-    const url = sr?.dataset.model || sr?.dataset.stl || defaultModel;
-    const label = sr?.dataset.model || sr?.dataset.stl ? (sr.dataset.label ?? defaultLabel) : defaultLabel;
-    const bed = sr?.dataset.model || sr?.dataset.stl ? parseMaxBed(sr.dataset.maxBed) : defaultMaxBed;
-    show3D(url, label, bed);
+    show3D(stageModel(sr) ?? { url: defaultModel, label: defaultLabel, maxBed: defaultMaxBed, assembly: false });
   });
 
   expandBtn?.addEventListener("click", () => {
@@ -739,9 +832,9 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
   for (const sr of stageRadios) {
     sr.addEventListener("change", () => {
       if (!sr.checked) return;
-      const url = sr.dataset.model || sr.dataset.stl || "";
       if (mode3d) {
-        if (url) show3D(url, sr.dataset.label ?? defaultLabel, parseMaxBed(sr.dataset.maxBed));
+        const model = stageModel(sr);
+        if (model) show3D(model);
         else exit3D();
       } else {
         syncChrome();
@@ -762,9 +855,12 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
       const sr = stageRadios.find((r) => r.value === btn.getAttribute("data-view-3d"));
       if (sr) sr.checked = true;
       stage.scrollIntoView({ behavior: "smooth", block: "start" });
-      const url = btn.dataset.model || btn.dataset.stl || defaultModel;
-      const bed = parseMaxBed(btn.dataset.maxBed) ?? defaultMaxBed;
-      show3D(url, btn.dataset.label ?? defaultLabel, bed);
+      show3D({
+        url: btn.dataset.model || btn.dataset.stl || defaultModel,
+        label: btn.dataset.label ?? defaultLabel,
+        maxBed: parseMaxBed(btn.dataset.maxBed) ?? defaultMaxBed,
+        assembly: false,
+      });
     });
   });
 

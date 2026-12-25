@@ -59,6 +59,8 @@ export interface Artifact {
 export interface AssemblyView {
   label: string;
   images: ViewImage[];
+  /** Coloured 3MF for the 3D viewer; not a download. */
+  modelFile: string | null;
 }
 
 export interface Stage {

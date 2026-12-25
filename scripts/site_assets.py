@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import zipfile
 from pathlib import Path
 
 import geometry_report
@@ -256,6 +257,42 @@ def _iso_or_first(images):
     return images[0]["src"]
 
 
+def _export_openscad(scad, defines, out_path, *flags):
+    cmd = ["openscad", "--backend=Manifold", "--hardwarnings", "--enable=predictible-output", *flags]
+    for d in defines:
+        cmd.extend(["-D", d])
+    cmd.extend(["-o", str(out_path), str(scad)])
+    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=_headless_env())
+    if proc.returncode != 0 or not out_path.is_file():
+        detail = (proc.stderr or proc.stdout).strip()
+        raise RuntimeError(f"OpenSCAD failed for {out_path.name}:\n{detail}")
+
+
+def _recompress_zip(path):
+    """Deflate at level 9: about a quarter smaller than OpenSCAD's own 3MF."""
+    tmp = path.with_name(f"{path.name}.tmp")
+    with zipfile.ZipFile(path) as src, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as dst:
+        for info in src.infolist():
+            dst.writestr(info.filename, src.read(info))
+    tmp.replace(path)
+
+
+def _build_assembly(task, force, lib_hash):
+    """Export a render_only part as a coloured 3MF for the 3D viewer. Never a download."""
+    base = task["base"]
+    outdir = task["outdir"]
+    outdir.mkdir(parents=True, exist_ok=True)
+    mf3 = outdir / f"{base}.3mf"
+    src_hash = _project_source_hash(task["projdir"], lib_hash, task["defines"])
+    if not force and mf3.is_file() and task["cache"].get(f"build:{base}") == src_hash:
+        return base, src_hash, False
+    task["cache"].pop(f"build:{base}", None)  # a failed or interrupted export must not look current
+    _export_openscad(task["scad"], task["defines"], mf3, "--enable=lazy-union")
+    _recompress_zip(mf3)
+    log(f"  built {base}.3mf (3D view only)")
+    return base, src_hash, True
+
+
 def _build_body(task, artifacts_dir, skip_render, force, lib_hash):
     """Copy pre-built STL/3MF from --artifacts, or build via headless OpenSCAD."""
     base = task["base"]
@@ -291,22 +328,9 @@ def _build_body(task, artifacts_dir, skip_render, force, lib_hash):
     if not force and stl.is_file() and mf3.is_file() and task["cache"].get(cache_key) == src_hash:
         return base, src_hash, False
 
-    env = _headless_env()
-    def_args = []
-    for d in defines:
-        def_args.extend(["-D", d])
-
-    common = ["--backend=Manifold", "--hardwarnings", "--enable=predictible-output"]
-    cmds = [
-        (["openscad", *common, "--export-format=binstl", *def_args, "-o", str(stl), str(scad)], stl),
-        (["openscad", *common, "--enable=lazy-union", *def_args, "-o", str(mf3), str(scad)], mf3),
-    ]
-    for cmd, out_path in cmds:
-        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
-        if proc.returncode != 0 or not out_path.is_file():
-            detail = (proc.stderr or proc.stdout).strip()
-            raise RuntimeError(f"OpenSCAD failed for {out_path.name}:\n{detail}")
-
+    task["cache"].pop(cache_key, None)
+    _export_openscad(scad, defines, stl, "--export-format=binstl")
+    _export_openscad(scad, defines, mf3, "--enable=lazy-union")
     log(f"  built {base}.stl + .3mf")
     return base, src_hash, True
 
@@ -500,7 +524,8 @@ def _collect_view_ctx(base, label, outdir):
     if not images:
         log(f"warning: no render for {base} — run `scad site` without --skip-render", err=True)
         return None
-    return {"label": label, "base": base, "images": images}
+    mf3 = outdir / f"{base}.3mf"
+    return {"label": label, "base": base, "images": images, "modelFile": mf3.name if mf3.is_file() else None}
 
 
 def build_project_ctx(projdir, meta, repo):
@@ -564,7 +589,7 @@ def build_project_ctx(projdir, meta, repo):
             "kind": "assembly",
             "images": v["images"],
             "stl": None,
-            "model": None,
+            "model": f"models/{v['modelFile']}" if v["modelFile"] else None,
             "maxBed": None,
         })
     stages.append({
@@ -714,7 +739,7 @@ def main(argv=None):
         cache = _load_cache(outdir)
         project_entries.append((projdir, meta, outdir, cache))
 
-    # Stage A: build or reuse all printable STL/3MF bodies in parallel.
+    # Stage A: build or reuse all printable STL/3MF bodies, and the assemblies' 3MFs, in parallel.
     build_tasks = []
     for projdir, meta, outdir, cache in project_entries:
         name = projdir.name
@@ -726,113 +751,126 @@ def main(argv=None):
             "projdir": projdir,
             "outdir": outdir,
             "defines": [],
+            "render_only": False,
             "cache": cache,
         })
         for part in meta["parts"]:
-            if not part["render_only"]:
-                build_tasks.append({
-                    "project": name,
-                    "base": f"{name}-{part['name']}",
-                    "scad": scad,
-                    "projdir": projdir,
-                    "outdir": outdir,
-                    "defines": list(part["defines"]),
-                    "cache": cache,
-                })
+            # The Nix artifacts never contain render_only parts, so --skip-render leaves nothing to do.
+            if part["render_only"] and args.skip_render:
+                continue
+            build_tasks.append({
+                "project": name,
+                "base": f"{name}-{part['name']}",
+                "scad": scad,
+                "projdir": projdir,
+                "outdir": outdir,
+                "defines": list(part["defines"]),
+                "render_only": part["render_only"],
+                "cache": cache,
+            })
 
     caches_by_name = {p.name: (outdir, cache) for p, _m, outdir, cache in project_entries}
-    if not args.skip_render or artifacts_dir:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
-            futs = {
-                ex.submit(_build_body, t, artifacts_dir, args.skip_render, args.force, lib_hash): t
-                for t in build_tasks
-            }
-            for fut in concurrent.futures.as_completed(futs):
-                task = futs[fut]
-                base, src_hash, _did_build = fut.result()
-                if src_hash is not None:
-                    caches_by_name[task["project"]][1][f"build:{base}"] = src_hash
-
-    # Stage B: render all stale/missing f3d and OpenSCAD assembly PNGs in parallel.
-    if not args.skip_render:
-        render_jobs = []
-        skipped_views = 0
-        for projdir, meta, outdir, cache in project_entries:
-            name = projdir.name
-            scad = projdir / f"{name}.scad"
-            outdir.mkdir(parents=True, exist_ok=True)
-
-            body_bases = [name] + [
-                f"{name}-{part['name']}" for part in meta["parts"] if not part["render_only"]
-            ]
-            for base in body_bases:
-                stl = outdir / f"{base}.stl"
-                if not stl.is_file():
-                    continue
-                stl_sig = _sha256_bytes(f"{RENDER_VERSION}:{IMG_RES}:{THUMB_RES}:{_file_hash(stl)}".encode("utf-8"))
-                for view in VIEWS:
-                    out_png = outdir / f"{base}_{view}.png"
-                    out_webp = outdir / f"{base}_{view}.webp"
-                    out_thumb = outdir / f"{base}_{view}_thumb.webp"
-                    ck = f"render:{base}_{view}"
-                    iso_ok = view != "iso" or out_png.is_file()
-                    if not args.force and out_webp.is_file() and out_thumb.is_file() and iso_ok and cache.get(ck) == stl_sig:
-                        skipped_views += 1
-                        continue
-                    render_jobs.append({
-                        "kind": "f3d",
-                        "project": name,
-                        "stl": stl,
-                        "out_png": out_png,
-                        "out_webp": out_webp,
-                        "out_thumb": out_thumb,
-                        "view": view,
-                        "cache_key": ck,
-                        "hash": stl_sig,
-                    })
-
-            for part in meta["parts"]:
-                if not part["render_only"]:
-                    continue
-                base = f"{name}-{part['name']}"
-                defs = list(part["defines"])
-                asm_sig = _sha256_bytes(
-                    f"{RENDER_VERSION}:{IMG_RES}:{THUMB_RES}:{SS_IMG_RES}:{_project_source_hash(projdir, lib_hash, defs)}".encode("utf-8")
-                )
-                for view in VIEWS:
-                    out_png = outdir / f"{base}_{view}.png"
-                    out_webp = outdir / f"{base}_{view}.webp"
-                    out_thumb = outdir / f"{base}_{view}_thumb.webp"
-                    ck = f"render:{base}_{view}"
-                    iso_ok = view != "iso" or out_png.is_file()
-                    if not args.force and out_webp.is_file() and out_thumb.is_file() and iso_ok and cache.get(ck) == asm_sig:
-                        skipped_views += 1
-                        continue
-                    render_jobs.append({
-                        "kind": "asm",
-                        "project": name,
-                        "scad": scad,
-                        "defines": defs,
-                        "out_png": out_png,
-                        "out_webp": out_webp,
-                        "out_thumb": out_thumb,
-                        "view": view,
-                        "cache_key": ck,
-                        "hash": asm_sig,
-                    })
-
-        if render_jobs:
-            log(f"rendering {len(render_jobs)} view(s) with {jobs} worker(s) ({skipped_views} cached)")
+    try:
+        if not args.skip_render or artifacts_dir:
             with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
-                futs = [ex.submit(_run_render_job, j) for j in render_jobs]
+                futs = {
+                    (
+                        ex.submit(_build_assembly, t, args.force, lib_hash)
+                        if t["render_only"]
+                        else ex.submit(_build_body, t, artifacts_dir, args.skip_render, args.force, lib_hash)
+                    ): t
+                    for t in build_tasks
+                }
                 for fut in concurrent.futures.as_completed(futs):
-                    proj_name, ck, sig = fut.result()
-                    caches_by_name[proj_name][1][ck] = sig
-        elif skipped_views:
-            log(f"all {skipped_views} view(s) up to date (cached)")
+                    task = futs[fut]
+                    base, src_hash, _did_build = fut.result()
+                    if src_hash is not None:
+                        caches_by_name[task["project"]][1][f"build:{base}"] = src_hash
 
-        for _outdir, cache in caches_by_name.values():
-            _save_cache(_outdir, cache)
+        # Stage B: render all stale/missing f3d and OpenSCAD assembly PNGs in parallel.
+        if not args.skip_render:
+            render_jobs = []
+            skipped_views = 0
+            for projdir, meta, outdir, cache in project_entries:
+                name = projdir.name
+                scad = projdir / f"{name}.scad"
+                outdir.mkdir(parents=True, exist_ok=True)
+
+                body_bases = [name] + [
+                    f"{name}-{part['name']}" for part in meta["parts"] if not part["render_only"]
+                ]
+                for base in body_bases:
+                    stl = outdir / f"{base}.stl"
+                    if not stl.is_file():
+                        continue
+                    stl_sig = _sha256_bytes(f"{RENDER_VERSION}:{IMG_RES}:{THUMB_RES}:{_file_hash(stl)}".encode("utf-8"))
+                    for view in VIEWS:
+                        out_png = outdir / f"{base}_{view}.png"
+                        out_webp = outdir / f"{base}_{view}.webp"
+                        out_thumb = outdir / f"{base}_{view}_thumb.webp"
+                        ck = f"render:{base}_{view}"
+                        iso_ok = view != "iso" or out_png.is_file()
+                        if not args.force and out_webp.is_file() and out_thumb.is_file() and iso_ok and cache.get(ck) == stl_sig:
+                            skipped_views += 1
+                            continue
+                        cache.pop(ck, None)
+                        render_jobs.append({
+                            "kind": "f3d",
+                            "project": name,
+                            "stl": stl,
+                            "out_png": out_png,
+                            "out_webp": out_webp,
+                            "out_thumb": out_thumb,
+                            "view": view,
+                            "cache_key": ck,
+                            "hash": stl_sig,
+                        })
+
+                for part in meta["parts"]:
+                    if not part["render_only"]:
+                        continue
+                    base = f"{name}-{part['name']}"
+                    defs = list(part["defines"])
+                    asm_sig = _sha256_bytes(
+                        f"{RENDER_VERSION}:{IMG_RES}:{THUMB_RES}:{SS_IMG_RES}:{_project_source_hash(projdir, lib_hash, defs)}".encode("utf-8")
+                    )
+                    for view in VIEWS:
+                        out_png = outdir / f"{base}_{view}.png"
+                        out_webp = outdir / f"{base}_{view}.webp"
+                        out_thumb = outdir / f"{base}_{view}_thumb.webp"
+                        ck = f"render:{base}_{view}"
+                        iso_ok = view != "iso" or out_png.is_file()
+                        if not args.force and out_webp.is_file() and out_thumb.is_file() and iso_ok and cache.get(ck) == asm_sig:
+                            skipped_views += 1
+                            continue
+                        cache.pop(ck, None)
+                        render_jobs.append({
+                            "kind": "asm",
+                            "project": name,
+                            "scad": scad,
+                            "defines": defs,
+                            "out_png": out_png,
+                            "out_webp": out_webp,
+                            "out_thumb": out_thumb,
+                            "view": view,
+                            "cache_key": ck,
+                            "hash": asm_sig,
+                        })
+
+            if render_jobs:
+                log(f"rendering {len(render_jobs)} view(s) with {jobs} worker(s) ({skipped_views} cached)")
+                with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
+                    futs = [ex.submit(_run_render_job, j) for j in render_jobs]
+                    for fut in concurrent.futures.as_completed(futs):
+                        proj_name, ck, sig = fut.result()
+                        caches_by_name[proj_name][1][ck] = sig
+            elif skipped_views:
+                log(f"all {skipped_views} view(s) up to date (cached)")
+    finally:
+        if not args.skip_render:
+            for cache_dir, cache in caches_by_name.values():
+                if cache_dir.is_dir():
+                    _save_cache(cache_dir, cache)
 
     if args.placeholder_images:
         _ensure_placeholder_images(project_entries)

@@ -2,6 +2,7 @@
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -122,6 +123,118 @@ class TestSiteAssets(unittest.TestCase):
             self.assertEqual(ctx["stages"][0]["maxBed"], [256.0, 256.0, 256.0])
             self.assertEqual(ctx["stages"][1]["model"], "models/demo-sub.stl")
             self.assertEqual(ctx["stages"][1]["maxBed"], [180.0, 180.0, 180.0])
+
+    def test_assembly_stage_gets_a_model_but_no_download(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            projdir = Path(tmp) / "demo"
+            outdir = projdir / "output"
+            outdir.mkdir(parents=True)
+            (projdir / "demo.scad").write_text("cube(10);\n", encoding="utf-8")
+            for f in ("demo.stl", "demo.3mf", "demo_iso.webp", "demo-assembly.3mf", "demo-assembly_iso.webp"):
+                (outdir / f).write_bytes(b"x")
+            meta = {
+                "title": "Demo", "description": "", "status": "wip", "printed": False, "tags": [], "print": {},
+                "bom": [], "links": [],
+                "parts": [{"name": "assembly", "defines": ['part="assembly"'], "render_only": True}],
+            }
+            with mock.patch.object(site_assets, "mesh_stats", return_value=None):
+                ctx = site_assets.build_project_ctx(projdir, meta, None)
+                (outdir / "demo-assembly.3mf").unlink()
+                without = site_assets.build_project_ctx(projdir, meta, None)
+
+            stage = ctx["stages"][0]
+            self.assertEqual((stage["kind"], stage["model"]), ("assembly", "models/demo-assembly.3mf"))
+            self.assertIsNone(stage["stl"])
+            self.assertIsNone(stage["maxBed"])
+            self.assertNotIn("downloads", stage)
+            self.assertEqual(ctx["assemblyViews"][0]["modelFile"], "demo-assembly.3mf")
+            self.assertEqual(ctx["secondaryParts"], [])
+            self.assertNotIn("demo-assembly.3mf", str(ctx["primary"]))
+            self.assertIsNone(without["stages"][0]["model"])
+            self.assertIsNone(without["assemblyViews"][0]["modelFile"])
+
+    def test_build_assembly_rebuilds_only_when_stale(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            projdir = Path(tmp) / "demo"
+            projdir.mkdir()
+            scad = projdir / "demo.scad"
+            scad.write_text("cube(10);\n", encoding="utf-8")
+            task = {
+                "base": "demo-assembly", "scad": scad, "projdir": projdir, "outdir": projdir / "output",
+                "defines": ['part="assembly"'], "cache": {},
+            }
+
+            def export(_scad, _defines, out_path, *_flags):
+                with zipfile.ZipFile(out_path, "w") as z:
+                    z.writestr("3D/3dmodel.model", "<model/>" * 100)
+
+            def build(force=False):
+                base, src_hash, built = site_assets._build_assembly(task, force, "lib")
+                task["cache"][f"build:{base}"] = src_hash
+                return built
+
+            with mock.patch.object(site_assets, "_export_openscad", side_effect=export):
+                self.assertTrue(build())
+                self.assertFalse(build())
+                self.assertTrue(build(force=True))
+                scad.write_text("cube(11);\n", encoding="utf-8")
+                self.assertTrue(build())
+            with zipfile.ZipFile(projdir / "output" / "demo-assembly.3mf") as z:
+                self.assertEqual(z.read("3D/3dmodel.model"), b"<model/>" * 100)
+            self.assertEqual([f.name for f in (projdir / "output").iterdir()], ["demo-assembly.3mf"])
+
+    def test_artifacts_run_still_builds_the_assembly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            projdir = root / "projects" / "demo"
+            projdir.mkdir(parents=True)
+            (projdir / "demo.scad").write_text("cube(10);\n", encoding="utf-8")
+            (projdir / "project.toml").write_text(
+                '[[parts]]\nname = "assembly"\ndefines = [\'part="assembly"\']\nrender_only = true\n', encoding="utf-8"
+            )
+            artifacts = root / "result"
+            artifacts.mkdir()
+            for f in ("demo.stl", "demo.3mf"):
+                (artifacts / f).write_bytes(b"x")
+
+            def run(*flags):
+                exported = []
+
+                def export(_scad, defines, out_path, *_flags):
+                    exported.append((out_path.name, defines))
+                    with zipfile.ZipFile(out_path, "w") as z:
+                        z.writestr("3D/3dmodel.model", "<model/>")
+
+                with (
+                    mock.patch.object(site_assets, "_export_openscad", side_effect=export),
+                    mock.patch.object(site_assets, "_run_render_job", side_effect=lambda j: (j["project"], j["cache_key"], j["hash"])),
+                    mock.patch.object(site_assets, "mesh_stats", return_value=None),
+                    mock.patch.object(site_assets, "log") as log,
+                ):
+                    argv = ["--root", tmp, "--manifest", str(root / "m.json"), "--artifacts", str(artifacts), *flags]
+                    self.assertEqual(site_assets.main(argv), 0)
+                self.assertNotIn("falling back", str(log.mock_calls))
+                return exported
+
+            self.assertEqual(run("--skip-render"), [])
+            self.assertEqual(run(), [("demo-assembly.3mf", ['part="assembly"'])])
+            self.assertEqual(run(), [])  # cached
+
+    def test_failed_run_does_not_leave_a_stale_build_marked_current(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            projdir = Path(tmp) / "projects" / "demo"
+            projdir.mkdir(parents=True)
+            (projdir / "demo.scad").write_text("cube(10);\n", encoding="utf-8")
+            outdir = projdir / "output"
+            outdir.mkdir()
+            site_assets._save_cache(outdir, {"build:demo": "old", "build:other": "kept"})
+            argv = ["--root", tmp, "--manifest", str(Path(tmp) / "m.json")]
+            with (
+                mock.patch.object(site_assets, "_export_openscad", side_effect=RuntimeError("boom")),
+                self.assertRaises(RuntimeError),
+            ):
+                site_assets.main(argv)
+            self.assertEqual(site_assets._load_cache(outdir), {"build:other": "kept"})
 
     def test_extract_params_stops_at_the_derived_group(self):
         with tempfile.TemporaryDirectory() as tmp:

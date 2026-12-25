@@ -87,6 +87,7 @@ function cadastropheAssets() {
             }
           }
           for (const v of proj.assemblyViews ?? []) {
+            if (v.modelFile) copyModel(v.modelFile);
             for (const img of v.images ?? []) {
               copyImg(img.localFile);
               if (img.thumbFile && img.thumbFile !== img.localFile) copyImg(img.thumbFile);
