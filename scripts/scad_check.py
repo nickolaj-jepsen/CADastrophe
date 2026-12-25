@@ -230,6 +230,7 @@ def _run_case(case, scad_path, tmp_dir, default_bed, material, allow_warnings):
 def run_project_checks(
     projdir,
     *,
+    name=None,
     prebuilt_dir=None,
     jobs=None,
     include_sweeps=True,
@@ -238,7 +239,7 @@ def run_project_checks(
 ):
     """Run metadata validation and all geometry checks for one project directory."""
     projdir = Path(projdir).resolve()
-    name = projdir.name
+    name = name or projdir.name
     scad_path = projdir / f"{name}.scad"
     if not scad_path.is_file():
         msg = f"no such project '{name}' (expected {scad_path})"
@@ -337,6 +338,7 @@ def run_project_checks(
 def main(argv=None):
     p = argparse.ArgumentParser(description="Validate and run CADastrophe project geometry checks.")
     p.add_argument("projdir", help="path to projects/<name> directory")
+    p.add_argument("--name", default=None, help="override project name (useful for Nix store paths)")
     p.add_argument("--prebuilt-dir", default=None, help="reuse pre-built <name>.stl / <name>-<part>.stl")
     p.add_argument("--jobs", type=int, default=None, help="parallel worker count")
     p.add_argument("--no-sweeps", action="store_true", help="skip [[sweeps]] cases")
@@ -346,6 +348,7 @@ def main(argv=None):
 
     return run_project_checks(
         args.projdir,
+        name=args.name,
         prebuilt_dir=args.prebuilt_dir,
         jobs=args.jobs,
         include_sweeps=not args.no_sweeps,

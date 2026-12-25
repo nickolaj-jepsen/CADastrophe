@@ -103,8 +103,7 @@
           in
           if builtins.pathExists f then builtins.fromTOML (builtins.readFile f) else { };
 
-        formatDefines =
-          defines: lib.concatMapStringsSep " " (d: "-D ${lib.escapeShellArg d}") defines;
+        formatDefines = defines: lib.concatMapStringsSep " " (d: "-D ${lib.escapeShellArg d}") defines;
 
         # Per-project STL+3MF derivation (both exports are headless-safe — no
         # GL/display/xvfb; only PNG rendering needs a GL context, which the
@@ -183,7 +182,7 @@
               }
               ''
                 export HOME="$TMPDIR"
-                python3 ${scriptsDir}/scad_check.py ${projectSrc name} --prebuilt-dir ${drv}
+                python3 ${scriptsDir}/scad_check.py ${projectSrc name} --name ${name} --prebuilt-dir ${drv}
                 touch "$out"
               ''
           )
