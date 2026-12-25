@@ -4,7 +4,7 @@
  */
 import { unified } from "@astrojs/markdown-remark";
 import { rehypeFireproof } from "@fireproofed/design/rehype";
-import { fireproof, highlighter, listing } from "@fireproofed/design/shiki";
+import { fireproof, highlighter } from "@fireproofed/design/shiki";
 import { createHighlighter } from "shiki";
 
 type HastNode = {
@@ -14,8 +14,7 @@ type HastNode = {
   children?: HastNode[];
 };
 
-const shiki = await createHighlighter({ themes: [fireproof], langs: ["openscad", "sh"] });
-const highlight = highlighter(shiki);
+export const highlight = highlighter(await createHighlighter({ themes: [fireproof], langs: ["openscad", "sh"] }));
 
 /** Links to the docs beside a README work on GitHub only, so they go there. */
 function rehypeSiblingDocs(options: { name: string; repo: string | null }) {
@@ -45,13 +44,4 @@ export async function renderReadme(raw: string, name: string, repo: string | nul
     smartypants: true,
   }).createRenderer({ syntaxHighlight: false });
   return (await renderer.render(body)).code;
-}
-
-/** The `<pre>` of a listing, for inside the code component of the design system. */
-export function highlightScad(code: string, file: string): string {
-  return shiki.codeToHtml(code.replace(/\n$/, ""), {
-    lang: "openscad",
-    theme: "fireproof",
-    transformers: [listing(file)],
-  });
 }

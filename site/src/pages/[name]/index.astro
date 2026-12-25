@@ -1,5 +1,26 @@
 ---
 import type { GetStaticPaths } from "astro";
+import Action from "@fireproofed/design/astro/Action.astro";
+import Breadcrumb from "@fireproofed/design/astro/Breadcrumb.astro";
+import Breadcrumbs from "@fireproofed/design/astro/Breadcrumbs.astro";
+import Button from "@fireproofed/design/astro/Button.astro";
+import Contents from "@fireproofed/design/astro/Contents.astro";
+import Fact from "@fireproofed/design/astro/Fact.astro";
+import Facts from "@fireproofed/design/astro/Facts.astro";
+import Intro from "@fireproofed/design/astro/Intro.astro";
+import ItemList from "@fireproofed/design/astro/ItemList.astro";
+import List from "@fireproofed/design/astro/List.astro";
+import ListRow from "@fireproofed/design/astro/ListRow.astro";
+import Page from "@fireproofed/design/astro/Page.astro";
+import PageMain from "@fireproofed/design/astro/PageMain.astro";
+import PageRail from "@fireproofed/design/astro/PageRail.astro";
+import Prose from "@fireproofed/design/astro/Prose.astro";
+import Section from "@fireproofed/design/astro/Section.astro";
+import FpState from "@fireproofed/design/astro/State.astro";
+import Table from "@fireproofed/design/astro/Table.astro";
+// What the design system makes of a README has no component on this page to bring its styles.
+import "@fireproofed/design/css/command.css";
+import "@fireproofed/design/css/link.css";
 import Pager from "../../components/Pager.astro";
 import PartFile from "../../components/PartFile.astro";
 import SourceCode from "../../components/SourceCode.astro";
@@ -68,133 +89,106 @@ const groups = project.params.reduce<{ name: string | null; params: Project["par
   ogImage={projectAsset(project.name, project.ogImage ?? project.hero.src)}
   ogType="article"
 >
-  <main class="fp-page" id="main">
-    <header class="fp-intro">
-      <nav class="fp-breadcrumbs" aria-label="Breadcrumbs">
-        <ol role="list">
-          <li>
-            <a href={href()}>Parts</a>
-          </li>
-        </ol>
-      </nav>
-      <h1 class="fp-intro-title">{project.title}</h1>
-      <p class="fp-intro-lead">{project.description}</p>
-      <div class="fp-intro-meta">
-        <State project={project} />
-      </div>
+  <Page as="main">
+    <Intro title={project.title} lead={project.description}>
+      <Breadcrumbs slot="breadcrumbs">
+        <Breadcrumb href={href()}>Parts</Breadcrumb>
+      </Breadcrumbs>
+      <State slot="meta" project={project} />
       {primaryDl && (
-        <div class="fp-intro-actions">
-          <a class="fp-action" href={downloadUrl(project.name, primaryDl)} download title={primaryDl.file}>
-            <span class="fp-icon" data-icon="download"></span>
-            <span class="fp-action-label">
-              Download {project.primary.bodies > 1 ? "all parts, " : ""}
-              {primaryDl.label}
-            </span>
-            <span class="fp-action-hint">{primaryDl.size}</span>
-          </a>
+        <Fragment slot="actions">
+          <Action
+            icon="download"
+            href={downloadUrl(project.name, primaryDl)}
+            hint={primaryDl.size}
+            title={primaryDl.file}
+            download
+          >
+            Download {project.primary.bodies > 1 ? "all parts, " : ""}
+            {primaryDl.label}
+          </Action>
           {altDownloads.map((s) => (
-            <a class="fp-button" data-variant="underline" href={downloadUrl(project.name, s)} download>
-              {s.label} {s.size}
-            </a>
+            <Button variant="underline" href={downloadUrl(project.name, s)} download>
+              {`${s.label} ${s.size}`}
+            </Button>
           ))}
           {sourceUrl && (
-            <a class="fp-button" data-variant="underline" href={sourceUrl}>
-              <span class="fp-icon" data-icon="external"></span>Source
-            </a>
+            <Button variant="underline" icon="external" href={sourceUrl}>
+              Source
+            </Button>
           )}
-        </div>
+        </Fragment>
       )}
-    </header>
+    </Intro>
 
-    <div class="fp-page-main">
+    <PageMain as="div">
       <Stage project={project} />
 
       {project.secondaryParts.length > 0 && (
-        <section class="fp-section" id="parts" aria-labelledby="parts-title">
-          <div class="fp-section-head">
-            <h2 class="fp-section-title" id="parts-title">
-              Parts and files
-            </h2>
-          </div>
-          <ul role="list" class="fp-item-list">
+        <Section id="parts" title="Parts and files">
+          <ItemList>
             {parts.map((part) => (
               <PartFile project={project.name} part={part} />
             ))}
-          </ul>
-        </section>
+          </ItemList>
+        </Section>
       )}
 
       {(Object.keys(print).length > 0 || project.bom.length > 0) && (
-        <section class="fp-section" id="print" aria-labelledby="print-title">
-          <div class="fp-section-head">
-            <h2 class="fp-section-title" id="print-title">
-              Print and hardware
-            </h2>
-          </div>
+        <Section id="print" title="Print and hardware">
           {(print.orientation || print.notes) && (
-            <div class="fp-prose">
+            <Prose>
               {print.orientation && (
                 <p>
                   <strong>Orientation:</strong> {print.orientation}
                 </p>
               )}
               {print.notes && <p>{print.notes}</p>}
-            </div>
+            </Prose>
           )}
           {project.bom.length > 0 && (
-            <div class="fp-table" role="group" tabindex="0" aria-labelledby="hardware-caption">
-              <table>
-                <caption id="hardware-caption">Hardware</caption>
-                <thead>
+            <Table id="hardware" caption="Hardware">
+              <thead>
+                <tr>
+                  <th scope="col">Item</th>
+                  <th scope="col" data-align="end">
+                    Number
+                  </th>
+                  <th scope="col">Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {project.bom.map((item) => (
                   <tr>
-                    <th scope="col">Item</th>
-                    <th scope="col" data-align="end">
-                      Number
+                    <th scope="row">
+                      {item.link ? (
+                        <a href={item.link} rel="external">
+                          {item.name}
+                        </a>
+                      ) : (
+                        item.name
+                      )}
                     </th>
-                    <th scope="col">Notes</th>
+                    <td data-align="end">{item.qty ?? 1}</td>
+                    <td>{item.spec ?? ""}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {project.bom.map((item) => (
-                    <tr>
-                      <th scope="row">
-                        {item.link ? (
-                          <a href={item.link} rel="external">
-                            {item.name}
-                          </a>
-                        ) : (
-                          item.name
-                        )}
-                      </th>
-                      <td data-align="end">{item.qty ?? 1}</td>
-                      <td>{item.spec ?? ""}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </Table>
           )}
-        </section>
+        </Section>
       )}
 
       {readmeHtml && (
-        <section class="fp-section" id="notes" aria-labelledby="notes-title">
-          <div class="fp-section-head">
-            <h2 class="fp-section-title" id="notes-title">
-              Notes
-            </h2>
-          </div>
-          <div class="fp-prose" set:html={readmeHtml} />
-        </section>
+        <Section id="notes" title="Notes">
+          <Prose>
+            <Fragment set:html={readmeHtml} />
+          </Prose>
+        </Section>
       )}
 
       {groups.length > 0 && (
-        <section class="fp-section" id="parameters" aria-labelledby="parameters-title">
-          <div class="fp-section-head">
-            <h2 class="fp-section-title" id="parameters-title">
-              Parameters
-            </h2>
-          </div>
+        <Section id="parameters" title="Parameters">
           <p>
             Change these at the top of{" "}
             {sourceUrl ? (
@@ -219,153 +213,108 @@ const groups = project.params.reduce<{ name: string | null; params: Project["par
             )}
             on <code>OPENSCADPATH</code>, which <code>nix develop</code> in a clone sets up.
           </p>
-          <div class="fp-table parameters" role="group" tabindex="0" aria-labelledby="parameters-title">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Default</th>
-                  <th scope="col">Notes</th>
-                </tr>
-              </thead>
-              {groups.map((group) => (
-                <tbody>
-                  {group.name && (
-                    <tr>
-                      <th scope="rowgroup" colspan="3">
-                        {group.name}
-                      </th>
-                    </tr>
-                  )}
-                  {group.params.map((param) => (
-                    <tr>
-                      <th scope="row">
-                        <code>{param.name}</code>
-                      </th>
-                      <td>
-                        <code>{param.value}</code>
-                      </td>
-                      <td>{param.comment}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              ))}
-            </table>
-          </div>
-        </section>
+          <Table aria-labelledby="parameters-title" minWidth="36rem">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Default</th>
+                <th scope="col">Notes</th>
+              </tr>
+            </thead>
+            {groups.map((group) => (
+              <tbody>
+                {group.name && (
+                  <tr>
+                    <th scope="rowgroup" colspan="3">
+                      {group.name}
+                    </th>
+                  </tr>
+                )}
+                {group.params.map((param) => (
+                  <tr>
+                    <th scope="row">
+                      <code>{param.name}</code>
+                    </th>
+                    <td>
+                      <code>{param.value}</code>
+                    </td>
+                    <td>{param.comment}</td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </Table>
+        </Section>
       )}
 
       <SourceCode name={project.name} code={scadCode} lines={project.scadLines} />
 
       {project.links.length > 0 && (
-        <section class="fp-section" id="links" aria-labelledby="links-title">
-          <div class="fp-section-head">
-            <h2 class="fp-section-title" id="links-title">
-              Links
-            </h2>
-          </div>
-          <ul role="list" class="fp-list">
+        <Section id="links" title="Links">
+          <List>
             {project.links.map((l) => (
-              <li class="fp-list-row">
-                <a class="fp-list-name" href={l.url} rel="external">
-                  {l.label}
-                </a>
-              </li>
+              <ListRow name={l.label} href={l.url} />
             ))}
-          </ul>
-        </section>
+          </List>
+        </Section>
       )}
-    </div>
+    </PageMain>
 
-    <aside class="fp-page-rail" aria-label="About this part">
-      <dl class="fp-facts">
+    <PageRail aria-label="About this part">
+      <Facts>
         {facts.dimensions && (
-          <div>
-            <dt>{project.primary.bodies > 1 ? "Combined file" : "Dimensions"}</dt>
-            <dd data-mono>{facts.dimensions}</dd>
-          </div>
+          <Fact label={project.primary.bodies > 1 ? "Combined file" : "Dimensions"} mono>
+            {facts.dimensions}
+          </Fact>
         )}
         {facts.volume && (
-          <div>
-            <dt>Volume</dt>
-            <dd data-mono>{facts.volume}</dd>
-          </div>
+          <Fact label="Volume" mono>
+            {facts.volume}
+          </Fact>
         )}
         {facts.est_mass && (
-          <div>
-            <dt>Mass if solid</dt>
-            <dd>
-              {facts.est_mass} in {facts.est_mass_material}
-            </dd>
-          </div>
+          <Fact label="Mass if solid">
+            {facts.est_mass} in {facts.est_mass_material}
+          </Fact>
         )}
         {facts.watertight === "no" && (
-          <div>
-            <dt>Mesh</dt>
-            <dd>
-              <span class="fp-state" data-state="failed">
-                Not watertight
-              </span>
-            </dd>
-          </div>
+          <Fact label="Mesh">
+            <FpState state="failed">Not watertight</FpState>
+          </Fact>
         )}
-        {material && (
-          <div>
-            <dt>Material</dt>
-            <dd>{material}</dd>
-          </div>
-        )}
-        {settings && (
-          <div>
-            <dt>Settings</dt>
-            <dd>{settings}</dd>
-          </div>
-        )}
+        {material && <Fact label="Material">{material}</Fact>}
+        {settings && <Fact label="Settings">{settings}</Fact>}
         {project.tags.length > 0 && (
-          <div>
-            <dt>Tags</dt>
-            <dd class="tags">
+          <Fact label="Tags">
+            <div class="tags">
               {project.tags.map((t) => (
                 <a href={`${href()}?q=${encodeURIComponent(t)}`}>{t}</a>
               ))}
-            </dd>
-          </div>
+            </div>
+          </Fact>
         )}
         {repo && (
-          <div>
-            <dt>Folder</dt>
-            <dd>
-              <a href={`https://github.com/${repo}/tree/main/projects/${project.name}`}>
-                <code>projects/{project.name}/</code>
-              </a>
-            </dd>
-          </div>
+          <Fact label="Folder">
+            <a href={`https://github.com/${repo}/tree/main/projects/${project.name}`}>
+              <code>projects/{project.name}/</code>
+            </a>
+          </Fact>
         )}
-      </dl>
+      </Facts>
 
       {project.toc.length >= 3 && (
-        <nav class="fp-contents" aria-label="On this page" data-fp-contents>
-          <p class="fp-contents-title" aria-hidden="true">
-            On this page
-          </p>
-          <ul role="list">
-            {project.toc.map((item) => (
-              <li>
-                <a class="fp-contents-link" href={`#${item.id}`}>
-                  {item.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <Contents
+          class="contents"
+          headings={project.toc.map((item) => ({ depth: 2, slug: item.id, text: item.label }))}
+        />
       )}
-    </aside>
+    </PageRail>
 
     <Pager
       prev={prev ? { href: projectHref(prev.name), name: prev.title } : undefined}
       next={next ? { href: projectHref(next.name), name: next.title } : undefined}
     />
-  </main>
+  </Page>
 </Base>
 
 <style>
@@ -374,12 +323,9 @@ const groups = project.params.reduce<{ name: string | null; params: Project["par
     flex-wrap: wrap;
     column-gap: var(--fp-space-3);
   }
-  .parameters {
-    --fp-table-min: 36rem;
-  }
   /* Where the rail goes below the page, a list of what is above it is of no use. */
   @container (max-width: 71.99rem) {
-    .fp-contents {
+    .contents {
       display: none;
     }
   }

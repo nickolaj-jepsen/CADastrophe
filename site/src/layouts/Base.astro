@@ -1,5 +1,7 @@
 ---
-/** Page shell: masthead, page and footer. The design system styles all of it. */
+/** Page shell: masthead, page and footer. The design system draws all of it. */
+import Footer from "@fireproofed/design/astro/Footer.astro";
+import Masthead from "@fireproofed/design/astro/Masthead.astro";
 import openmono from "@fireproofed/design/fonts/openmono-regular.woff2?url";
 import serif from "@fireproofed/design/fonts/source-serif-4-latin-opsz-normal.woff2?url";
 import Logo from "../components/Logo.astro";
@@ -51,53 +53,39 @@ const ogImageUrl = ogImage && Astro.site ? new URL(ogImage, Astro.site).toString
     <slot name="head" />
   </head>
   <body>
-    <header class="fp-masthead">
-      <a class="fp-masthead-skip" href="#main">
-        Skip to content
+    <Masthead name={siteTitle} href={href()}>
+      <Logo slot="logo" />
+      <a href={href()} aria-current={nav === "parts" ? "page" : undefined}>
+        Parts
       </a>
-      <a class="fp-masthead-brand" href={href()}>
-        <Logo />
-        {siteTitle}
-      </a>
-      <nav class="fp-masthead-nav" aria-label="Site">
-        <a href={href()} aria-current={nav === "parts" ? "page" : undefined}>
-          Parts
-        </a>
-        {repo && <a href={`https://github.com/${repo}`}>GitHub</a>}
-      </nav>
-    </header>
+      {repo && <a href={`https://github.com/${repo}`}>GitHub</a>}
+    </Masthead>
     <slot />
-    <footer class="fp-footer">
-      <p class="fp-footer-text">
-        {repo ? <a href={`https://github.com/${repo}`}>{repo}</a> : siteTitle}
-        {repo && " on GitHub"}
-        {builtFrom && (
-          <>
-            , built from{" "}
-            {repo ? (
-              <a href={`https://github.com/${repo}/commit/${builtFrom.sha}`}>
-                <code>{builtFrom.short}</code>
-              </a>
-            ) : (
+    <Footer>
+      {repo ? <a href={`https://github.com/${repo}`}>{repo}</a> : siteTitle}
+      {repo && " on GitHub"}
+      {builtFrom && (
+        <>
+          , built from{" "}
+          {repo ? (
+            <a href={`https://github.com/${repo}/commit/${builtFrom.sha}`}>
               <code>{builtFrom.short}</code>
-            )}{" "}
-            of <time datetime={builtFrom.date}>{builtFrom.date}</time>
-          </>
-        )}
-        .
-        {repo && (
-          <>
-            {" "}
-            Every STL and 3MF is on the <a href={`https://github.com/${repo}/releases/tag/latest`}>latest release</a>.
-            Parts are <a href={`https://github.com/${repo}/blob/main/projects/LICENSE`}>CC0</a>, the code is{" "}
-            <a href={`https://github.com/${repo}/blob/main/LICENSE`}>GPL-3.0-or-later</a>.
-          </>
-        )}
-      </p>
-    </footer>
-    <script>
-      import { start } from "@fireproofed/design/scripts";
-      start();
-    </script>
+            </a>
+          ) : (
+            <code>{builtFrom.short}</code>
+          )}{" "}
+          of <time datetime={builtFrom.date}>{builtFrom.date}</time>
+        </>
+      )}
+      {"."}
+      {repo && (
+        <>
+          {" "}
+          Every STL and 3MF is on the <a href={`https://github.com/${repo}/releases/tag/latest`}>latest release</a>.
+          Parts are <a href={`https://github.com/${repo}/blob/main/projects/LICENSE`}>CC0</a>, the code is{" "}
+          <a href={`https://github.com/${repo}/blob/main/LICENSE`}>GPL-3.0-or-later</a>.
+        </>
+      )}
+    </Footer>
   </body>
 </html>

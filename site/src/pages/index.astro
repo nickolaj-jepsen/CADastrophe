@@ -1,4 +1,13 @@
 ---
+import Filter from "@fireproofed/design/astro/Filter.astro";
+import FilterNone from "@fireproofed/design/astro/FilterNone.astro";
+import Grid from "@fireproofed/design/astro/Grid.astro";
+import GridTile from "@fireproofed/design/astro/GridTile.astro";
+import Intro from "@fireproofed/design/astro/Intro.astro";
+import Page from "@fireproofed/design/astro/Page.astro";
+import PageMain from "@fireproofed/design/astro/PageMain.astro";
+import Section from "@fireproofed/design/astro/Section.astro";
+import Segmented from "@fireproofed/design/astro/Segmented.astro";
 import State from "../components/State.astro";
 import Base from "../layouts/Base.astro";
 import { loadManifest, projectAsset, projectHref } from "../lib/manifest.ts";
@@ -6,9 +15,9 @@ import { loadManifest, projectAsset, projectHref } from "../lib/manifest.ts";
 const { siteTitle, projects } = loadManifest();
 const about = "3D-printable parts written in OpenSCAD. Each downloads ready to slice, with its source beside it.";
 const choices = [
-  ["all", "All"],
-  ["printed", "Printed"],
-  ["wip", "In progress"],
+  { value: "all", label: "All" },
+  { value: "printed", label: "Printed" },
+  { value: "wip", label: "In progress" },
 ];
 ---
 
@@ -17,93 +26,47 @@ const choices = [
   nav="parts"
   ogImage={projects[0] ? projectAsset(projects[0].name, projects[0].ogImage ?? projects[0].hero.src) : undefined}
 >
-  <div class="fp-page">
-    <main class="fp-page-main" id="main">
-      <header class="fp-intro">
-        <h1 class="fp-intro-title">{siteTitle}</h1>
-        <p class="fp-intro-lead">{about}</p>
-      </header>
+  <Page>
+    <PageMain>
+      <Intro title={siteTitle} lead={about} />
 
-      <section class="fp-section" id="parts" aria-labelledby="parts-title">
-        <div class="fp-section-head">
-          <h2 class="fp-section-title" id="parts-title">
-            Parts
-          </h2>
-          <span class="fp-section-count">{projects.length}</span>
-          <div class="fp-section-end find">
-            <div class="fp-segmented" role="radiogroup" aria-label="Show parts by status">
-              {choices.map(([value, label]) => (
-                <label class="fp-segmented-item">
-                  <input type="radio" name="status" value={value} checked={value === "all"} />
-                  {label}
-                </label>
-              ))}
-            </div>
-            <div class="fp-filter" data-fp-script>
-              <div class="fp-filter-field">
-                <span class="fp-icon" data-icon="search"></span>
-                <input
-                  class="fp-input"
-                  type="search"
-                  aria-label="Search parts"
-                  placeholder="Search parts"
-                  autocomplete="off"
-                  aria-keyshortcuts="/"
-                  data-fp-filter="part-grid"
-                  data-fp-filter-url="q"
-                />
-                <kbd class="fp-filter-key" aria-hidden="true">
-                  /
-                </kbd>
-                <button type="button" class="fp-filter-clear" title="Clear" data-fp-filter-clear>
-                  <span class="fp-icon" data-icon="close"></span>
-                  <span class="fp-visually-hidden">Clear</span>
-                </button>
-              </div>
-              <span class="fp-filter-count" data-fp-filter-count></span>
-            </div>
-          </div>
+      <Section id="parts" title="Parts" count={projects.length}>
+        <div slot="end" class="find">
+          <Segmented aria-label="Show parts by status" name="status" options={choices} />
+          <Filter list="part-grid" things="parts" url="q" slash none={false} />
         </div>
-        <p class="fp-filter-none" data-fp-filter-none hidden>
-          No parts match “<span data-fp-filter-term></span>”.
-          <button type="button" class="fp-button" data-variant="underline" data-fp-filter-clear>
-            Clear the search
-          </button>
-        </p>
-        <ul role="list" class="fp-grid" id="part-grid">
+        <FilterNone things="parts" />
+        <Grid id="part-grid" min="24rem" ratio="1">
           {projects.map((p, i) => (
-            <li
-              class="fp-grid-tile"
+            <GridTile
+              name={p.title}
+              href={projectHref(p.name)}
+              text={p.description}
               data-status={p.status}
               data-printed={p.printed ? "" : undefined}
               data-fp-filter-words={p.searchText}
             >
-              <div class="fp-grid-picture">
-                <img
-                  src={projectAsset(p.name, p.hero.src)}
-                  alt=""
-                  width="900"
-                  height="900"
-                  loading={i < 2 ? "eager" : "lazy"}
-                  decoding="async"
-                />
-              </div>
-              <a class="fp-grid-name" href={projectHref(p.name)}>
-                {p.title}
-              </a>
-              <p class="fp-grid-text">{p.description}</p>
-              <div class="fp-grid-meta">
+              <img
+                slot="picture"
+                src={projectAsset(p.name, p.hero.src)}
+                alt=""
+                width="900"
+                height="900"
+                loading={i < 2 ? "eager" : "lazy"}
+                decoding="async"
+              />
+              <Fragment slot="meta">
                 <State project={p} />
                 {p.specSummary.map((fact) => (
                   <span>{fact}</span>
                 ))}
-              </div>
-            </li>
+              </Fragment>
+            </GridTile>
           ))}
-        </ul>
-      </section>
-    </main>
-  </div>
+        </Grid>
+      </Section>
+    </PageMain>
+  </Page>
 </Base>
 
 <style>
@@ -112,10 +75,8 @@ const choices = [
     flex-wrap: wrap;
     gap: var(--fp-space-3);
   }
-  #part-grid {
-    --fp-grid-min: 24rem;
-    --fp-grid-ratio: 1;
-  }
+</style>
+<style is:global>
   /* A part can be printed and still be in progress. */
   main:has(input[value="printed"]:checked) #part-grid > :not([data-printed]),
   main:has(input[value="wip"]:checked) #part-grid > [data-status="released"][data-printed] {

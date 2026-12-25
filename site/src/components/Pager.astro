@@ -1,5 +1,8 @@
 ---
 /** The parts before and after this one. */
+import Pager from "@fireproofed/design/astro/Pager.astro";
+import PagerLink from "@fireproofed/design/astro/PagerLink.astro";
+
 interface Link {
   href: string;
   name: string;
@@ -14,22 +17,16 @@ const { prev, next } = Astro.props;
 ---
 
 {(prev || next) && (
-  <nav class="fp-pager" aria-label="Previous and next part">
+  <Pager aria-label="Previous and next part">
     {prev && (
-      <a class="fp-pager-link" rel="prev" href={prev.href}>
-        <span class="fp-pager-label">
-          <span class="fp-icon" data-icon="arrow-left"></span>Previous
-        </span>
-        <span class="fp-pager-title">{prev.name}</span>
-      </a>
+      <PagerLink rel="prev" href={prev.href}>
+        {prev.name}
+      </PagerLink>
     )}
     {next && (
-      <a class="fp-pager-link" rel="next" href={next.href}>
-        <span class="fp-pager-label">
-          Next<span class="fp-icon" data-icon="arrow-right"></span>
-        </span>
-        <span class="fp-pager-title">{next.name}</span>
-      </a>
+      <PagerLink rel="next" href={next.href}>
+        {next.name}
+      </PagerLink>
     )}
-  </nav>
+  </Pager>
 )}

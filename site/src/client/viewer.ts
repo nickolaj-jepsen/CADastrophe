@@ -140,7 +140,7 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
   const clipRadios = Array.from(stage.querySelectorAll<HTMLInputElement>('input[name="clip-axis"]'));
   const clipRange = stage.querySelector<HTMLInputElement>("[data-clip-range]");
   const clip = stage.querySelector<HTMLElement>("[data-clip]");
-  const clipValue = stage.querySelector<HTMLElement>("[data-clip-value]");
+  const clipValue = stage.querySelector<HTMLElement>("[data-clip] output");
   const stageRadios = Array.from(stage.querySelectorAll<HTMLInputElement>('input[name="stage"]'));
   const groups = Array.from(stage.querySelectorAll<HTMLElement>(".stage-group"));
 

@@ -1,33 +1,5 @@
 @import "@fireproofed/design/css/fonts.css";
 @import "@fireproofed/design/css/core.css";
-@import "@fireproofed/design/css/action.css";
-@import "@fireproofed/design/css/breadcrumbs.css";
-@import "@fireproofed/design/css/button.css";
-@import "@fireproofed/design/css/code.css";
-@import "@fireproofed/design/css/command.css";
-@import "@fireproofed/design/css/contents.css";
-@import "@fireproofed/design/css/copy.css";
-@import "@fireproofed/design/css/details.css";
-@import "@fireproofed/design/css/facts.css";
-@import "@fireproofed/design/css/filter.css";
-@import "@fireproofed/design/css/footer.css";
-@import "@fireproofed/design/css/gallery.css";
-@import "@fireproofed/design/css/grid.css";
-@import "@fireproofed/design/css/icon.css";
-@import "@fireproofed/design/css/input.css";
-@import "@fireproofed/design/css/intro.css";
-@import "@fireproofed/design/css/item.css";
-@import "@fireproofed/design/css/link.css";
-@import "@fireproofed/design/css/list.css";
-@import "@fireproofed/design/css/masthead.css";
-@import "@fireproofed/design/css/page.css";
-@import "@fireproofed/design/css/pager.css";
-@import "@fireproofed/design/css/prose.css";
-@import "@fireproofed/design/css/section.css";
-@import "@fireproofed/design/css/segmented.css";
-@import "@fireproofed/design/css/slider.css";
-@import "@fireproofed/design/css/state.css";
-@import "@fireproofed/design/css/table.css";
 
 /* What is only on this site: a picture over the whole window. The rest comes from the design system. */
 .lightbox {

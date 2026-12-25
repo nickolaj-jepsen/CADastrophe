@@ -1,6 +1,9 @@
 ---
 /** The OpenSCAD source of a part, closed until someone wants it. */
-import { highlightScad } from "../lib/markdown.ts";
+import Code from "@fireproofed/design/astro/Code.astro";
+import Details from "@fireproofed/design/astro/Details.astro";
+import Section from "@fireproofed/design/astro/Section.astro";
+import { highlight } from "../lib/markdown.ts";
 
 interface Props {
   name: string;
@@ -10,40 +13,20 @@ interface Props {
 
 const { name, code, lines } = Astro.props;
 const file = `${name}.scad`;
-const highlighted = highlightScad(code, file);
 ---
 
-<section class="fp-section" id="source" aria-labelledby="source-title">
-  <div class="fp-section-head">
-    <h2 class="fp-section-title" id="source-title">
-      Source code
-    </h2>
-  </div>
-  <details class="fp-details">
-    <summary class="fp-details-summary">
-      <span>
-        <code>
-          projects/{name}/{file}
-        </code>
-        , {lines} lines
-      </span>
-    </summary>
-    <div class="fp-details-body">
-      <div class="fp-code source">
-        <div class="fp-code-head">
-          <span class="fp-code-name">{file}</span>
-          <button type="button" class="fp-copy" aria-label={`Copy ${file}`} data-fp-copy="" data-fp-script>
-            <span class="fp-copy-label">Copy</span>
-            <span class="fp-copy-done" aria-hidden="true">
-              Copied
-            </span>
-          </button>
-        </div>
-        <Fragment set:html={highlighted} />
-      </div>
-    </div>
-  </details>
-</section>
+<Section id="source" title="Source code">
+  <Details>
+    <span slot="summary">
+      <code>
+        projects/{name}/{file}
+      </code>
+      , {lines} lines
+    </span>
+    {/* Each line gets an element of its own when `marks` is there, and the numbers below need that. */}
+    <Code class="source" name={file} code={code.trimEnd()} lang="openscad" highlight={highlight} marks={{}} copy />
+  </Details>
+</Section>
 
 <style>
   .source {

@@ -16,7 +16,7 @@ importers:
         version: 3.7.8
       '@fireproofed/design':
         specifier: file:vendor/fireproofed-design-0.1.0.tgz
-        version: file:vendor/fireproofed-design-0.1.0.tgz
+        version: file:vendor/fireproofed-design-0.1.0.tgz(astro@7.5.2(@astrojs/markdown-remark@7.4.0)(@types/node@24.19.5)(yaml@2.9.1))
       astro:
         specifier: ^7.4.12
         version: 7.5.2(@astrojs/markdown-remark@7.4.0)(@types/node@24.19.5)(yaml@2.9.1)
@@ -309,12 +309,15 @@ packages:
     resolution: {integrity: sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==}
 
   '@fireproofed/design@file:vendor/fireproofed-design-0.1.0.tgz':
-    resolution: {integrity: sha512-LBTOi+2WJXrHE1Aixx53EIH4fu20lcmo03YVHzKu7bEVzK8mRq4fzKiRE2hU7RM6oD1g5sIFkPJE7G21Z86/Aw==, tarball: file:vendor/fireproofed-design-0.1.0.tgz}
+    resolution: {integrity: sha512-DMlmUorp4KHm1lSPMRDBQrllRCle7h3FV99TyVcfGLhAfxeDUYcERtgwChZ4i/pIKSIjBLn2kCGKqM65NcVJBQ==, tarball: file:vendor/fireproofed-design-0.1.0.tgz}
     version: 0.1.0
     engines: {node: '>=24'}
     peerDependencies:
+      astro: ^7
       react: ^19
     peerDependenciesMeta:
+      astro:
+        optional: true
       react:
         optional: true
 
@@ -2764,7 +2767,9 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@fireproofed/design@file:vendor/fireproofed-design-0.1.0.tgz': {}
+  '@fireproofed/design@file:vendor/fireproofed-design-0.1.0.tgz(astro@7.5.2(@astrojs/markdown-remark@7.4.0)(@types/node@24.19.5)(yaml@2.9.1))':
+    optionalDependencies:
+      astro: 7.5.2(@astrojs/markdown-remark@7.4.0)(@types/node@24.19.5)(yaml@2.9.1)
 
   '@img/colour@1.1.0':
     optional: true

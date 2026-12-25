@@ -1,5 +1,8 @@
 ---
 /** One printable file of a part: its size, its downloads, and the button that shows it in 3D. */
+import Button from "@fireproofed/design/astro/Button.astro";
+import Item from "@fireproofed/design/astro/Item.astro";
+import State from "@fireproofed/design/astro/State.astro";
 import { downloadUrl, projectAsset, type Artifact } from "../lib/manifest.ts";
 
 interface Props {
@@ -14,29 +17,23 @@ const label = words.charAt(0).toUpperCase() + words.slice(1);
 const downloads = [part.downloads.primary, ...part.downloads.secondary].filter((d) => d !== null);
 ---
 
-<li class="fp-item">
-  <span class="fp-item-name">{label}</span>
+<Item name={label}>
   {stats && (
-    <div class="fp-item-meta">
+    <Fragment slot="meta">
       <span>{stats.bbox}</span>
       <span>{stats.volume}</span>
-      {!stats.watertight && (
-        <span class="fp-state" data-state="failed">
-          Not watertight
-        </span>
-      )}
-    </div>
+      {!stats.watertight && <State state="failed">Not watertight</State>}
+    </Fragment>
   )}
-  <div class="fp-item-actions">
+  <Fragment slot="actions">
     {downloads.map((d) => (
-      <a class="fp-button" data-variant="underline" href={downloadUrl(project, d)} download>
-        {d.label} {d.size}
-      </a>
+      <Button variant="underline" href={downloadUrl(project, d)} download>
+        {`${d.label} ${d.size}`}
+      </Button>
     ))}
-    <button
-      type="button"
-      class="fp-button"
-      data-variant="underline"
+    <Button
+      variant="underline"
+      icon="cube"
       data-fp-script
       data-view-3d
       data-stl={projectAsset(project, part.stl)}
@@ -44,7 +41,7 @@ const downloads = [part.downloads.primary, ...part.downloads.secondary].filter((
       data-max-bed={part.maxBed?.join(",") ?? ""}
       data-label={label}
     >
-      <span class="fp-icon" data-icon="cube"></span>View in 3D
-    </button>
-  </div>
-</li>
+      View in 3D
+    </Button>
+  </Fragment>
+</Item>

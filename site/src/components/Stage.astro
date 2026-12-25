@@ -4,6 +4,10 @@
  * radio buttons (works with zero JS), plus a shared on-demand locally bundled
  * Three.js 3MF/STL viewer and lightbox.
  */
+import Button from "@fireproofed/design/astro/Button.astro";
+import Segmented from "@fireproofed/design/astro/Segmented.astro";
+import Slider from "@fireproofed/design/astro/Slider.astro";
+import "@fireproofed/design/css/gallery.css";
 import { projectAsset, type Project } from "../lib/manifest.ts";
 
 interface Props {
@@ -68,9 +72,9 @@ const stageRules = [
       ) : (
         <span>Views</span>
       )}
-      <button type="button" class="fp-button" data-fp-script data-toggle-3d aria-pressed="false">
-        <span class="fp-icon" data-icon="cube"></span>3D
-      </button>
+      <Button icon="cube" data-fp-script data-toggle-3d aria-pressed="false">
+        3D
+      </Button>
     </div>
 
     <div class="stage-viewport">
@@ -105,21 +109,29 @@ const stageRules = [
 
     <div class="stage-tools" data-3d-tools hidden>
       <span id="section-axis">Section</span>
-      <div class="fp-segmented" role="radiogroup" aria-labelledby="section-axis">
-        {["off", "z", "x", "y"].map((axis) => (
-          <label class="fp-segmented-item">
-            <input type="radio" name="clip-axis" value={axis} checked={axis === "off"} />
-            {axis === "off" ? "Off" : axis.toUpperCase()}
-          </label>
-        ))}
+      <Segmented
+        aria-labelledby="section-axis"
+        name="clip-axis"
+        options={[
+          { value: "off", label: "Off" },
+          { value: "z", label: "Z" },
+          { value: "x", label: "X" },
+          { value: "y", label: "Y" },
+        ]}
+      />
+      <div class="clip" data-clip hidden>
+        <Slider
+          id="clip-range"
+          aria-label="Where the section is"
+          step="0.5"
+          output=""
+          outputWidth="10ch"
+          data-clip-range
+        />
       </div>
-      <span class="fp-slider" data-clip hidden>
-        <input type="range" id="clip-range" data-clip-range step="0.5" aria-label="Where the section is" />
-        <output for="clip-range" aria-live="off" data-clip-value></output>
-      </span>
-      <button type="button" class="fp-button" data-bed-3d aria-pressed="false" hidden>
+      <Button data-bed-3d aria-pressed="false" hidden>
         Bed
-      </button>
+      </Button>
     </div>
 
     <div class="stage-caption">
@@ -139,12 +151,12 @@ const stageRules = [
         <span>Drag to turn</span>
         <span>Scroll to zoom</span>
       </span>
-      <button type="button" class="fp-button" data-variant="underline" data-fp-script data-expand-stage>
-        <span class="fp-icon" data-icon="expand"></span>Expand
-      </button>
-      <button type="button" class="fp-button" data-variant="underline" data-reset-3d hidden>
-        <span class="fp-icon" data-icon="reset"></span>Reset the view
-      </button>
+      <Button variant="underline" icon="expand" data-fp-script data-expand-stage>
+        Expand
+      </Button>
+      <Button variant="underline" icon="reset" data-reset-3d hidden>
+        Reset the view
+      </Button>
     </div>
 
     {stages.map(
@@ -198,9 +210,8 @@ const stageRules = [
     justify-content: space-between;
   }
   .stage-tools {
-    & > .fp-slider {
+    & > .clip {
       flex: 0 1 16rem;
-      --fp-slider-output: 10ch;
     }
     & > [data-bed-3d] {
       margin-inline-start: auto;

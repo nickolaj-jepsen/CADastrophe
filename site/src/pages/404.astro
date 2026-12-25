@@ -1,20 +1,20 @@
 ---
+import Button from "@fireproofed/design/astro/Button.astro";
+import Intro from "@fireproofed/design/astro/Intro.astro";
+import Page from "@fireproofed/design/astro/Page.astro";
+import PageMain from "@fireproofed/design/astro/PageMain.astro";
 import Base from "../layouts/Base.astro";
 import { href } from "../lib/manifest.ts";
 ---
 
 <Base title="Not found" description="Nothing is at this address." noindex>
-  <div class="fp-page">
-    <main class="fp-page-main" id="main">
-      <header class="fp-intro">
-        <h1 class="fp-intro-title">This page sank</h1>
-        <p class="fp-intro-lead">Nothing is at this address. It may have moved, or the address has a typo.</p>
-        <div class="fp-intro-actions">
-          <a class="fp-button" data-variant="underline" href={href()}>
-            See all parts
-          </a>
-        </div>
-      </header>
-    </main>
-  </div>
+  <Page>
+    <PageMain>
+      <Intro title="This page sank" lead="Nothing is at this address. It may have moved, or the address has a typo.">
+        <Button slot="actions" variant="underline" href={href()}>
+          See all parts
+        </Button>
+      </Intro>
+    </PageMain>
+  </Page>
 </Base>
