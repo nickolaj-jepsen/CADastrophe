@@ -42,6 +42,7 @@ root_d    = 21;    // depth at the rail
 tip_d     = 10.5;  // depth at the buttons
 thumb_z   = 80;    // where that ends: a finger's width above the volume buttons
 wall      = 3;
+bevel     = 1.4;   // more would leave too little on the bed beside the buttons
 skin_y    = -3.6;  // inside of the front skin
 skin_t    = 2.6;   // behind the swept facet
 rim_x     = 207.2; // outboard rim
@@ -55,6 +56,9 @@ floor_z   = -1.4;
 brace_t   = 6;
 arm_top   = 139;
 spring_t  = 2;
+leaf_z    = 88;    // side spring's lower edge at its root
+leaf_w    = 14;
+stop_gap  = 0.3;   // solid stop to the board's back
 brace_window = true;
 rib_w     = 11;    // of the brace behind its window
 plate_y   = [4, 10.4];  // plate behind the wing; its depth sets the M5's reach
@@ -69,9 +73,11 @@ m8_rear_low  = [60, 22.5];   // [s, z]
 m8_rear_high = [60, 113];
 m8_front_z   = 68;           // lowest; moves up if the cable needs it
 key_drop  = 16;    // keyhole travel
+key_step  = 0.8;   // holds the washer in its seat
 m5_len    = 14;
 m5_x      = -23.5;
 m5_z      = [82, 125];
+nut_y     = [-2.8, 2];
 
 /* [Cable: checked envelope, not a measured plug] */
 boot      = [35, 11, 14];  // L, Y, Z
@@ -106,16 +112,17 @@ tie_y = rib_y(tie_x);
 
 echo(str("rail corner ", corner, ", strip between wing and rail ", wing_x - corner.x));
 echo(str("M8 thread past the rail face ", m8_grip, ", M5 tip at Y ", m5_tip));
+echo(str("upper M8 thread past the rail face while hanging ", m8_grip - key_step));
 echo(str("foot starts at s ", foot_s0, " below the cable's level"));
 
 assert(m8_grip >= 5.5, "M8x14 reaches too little of the T-nut");
 assert(m5_tip - 0.2 - front_y >= 2, "M5 nearly breaks the front face");
 assert(lip <= 7.25 - 0.5, "lip shades the LEDs");
 assert(rim_x - wing_x <= 253, "front too wide for the 256 bed");
-assert(yaw >= 22 && yaw <= 30, "only 22 to 30 deg have been checked");
+assert(yaw >= 25 && yaw <= 30, "only 25 to 30 deg have been checked");
 assert(m8_front.y + 14 <= m5_z[1] - 20, "front bolt too high");
 assert(d_of([-boot.x - cable_r * sin(90 - yaw), usb_y + cable_r * (1 - cos(90 - yaw))]) - cable_d / 2 >= 2,
-       "cable bend touches the rail: raise rail_off (52 for 22 deg)");
+       "cable bend touches the rail: raise rail_off");
 
 // ---------------------------------------------------------------------
 // planes: children are 2D
@@ -165,7 +172,12 @@ module crease(from, to) {
 // so the arm can swing while it hooks in.
 module tooth_pair() for (m = [0, 1]) translate([168, 0, 0]) mirror([m, 0, 0]) zrot(8) children();
 
-module nut_slot(z) xz(-2.2, 2) translate([m5_x, z + 1.5]) rect([8.3, 12.2]);
+// Open at the top. 4.8 deep takes both common nut heights (4.0 and 4.7);
+// the two bumps keep the nut from falling out again.
+module nut_slot(z) xz(nut_y[0], nut_y[1]) translate([m5_x, z]) difference() {
+    translate([0, 1.4]) rect([8.3, 12.4]);
+    for (m = [0, 1]) mirror([m, 0]) polygon([[4.5, 4.4], [3.8, 5.2], [3.8, 5.8], [4.5, 6.6]]);
+}
 
 // Everything in front of the crease's 45 deg face goes.
 module facet() crease(-60, 400) polygon([[0, front_y], [60, front_y + 60], [60, -40], [0, -40]]);
@@ -190,7 +202,7 @@ module front_room() {
     // depth tapers from the rail to the buttons
     xy(-20, 230) polygon([[-60, root_d], [wing_x, root_d], [rim_x, tip_d], [230, tip_d], [230, 60], [-60, 60]]);
     // the arm's seat, and room for its foot and strut
-    xz(plate_y[0], 44) polygon([[-70, -1.5], [-3.4, -1.5], [-3.4, 139.6], [-35, 139.6], [-42.7, 120.1], [-70, 120.1]]);
+    xz(plate_y[0], 44) polygon([[-70, -1.5], [-3.4, -1.5], [-3.4, 139.7], [-35, 139.6], [-42.7, 120.1], [-70, 120.1]]);
     xz(9.4, 50) translate([-50, 106.6]) rect([30, 40]);
     xz(8, 48) translate([-4, 81]) rect([8, 115]);
     // plug, through the wall beside the board
@@ -198,6 +210,7 @@ module front_room() {
     // cable, open to the rail; the edge keeps a rib behind its bevel
     xz(-0.9, 40) translate([-46, 14.2]) rect([20, 31.6]);
     xz(-1.9, 38) translate([-2.5, 107]) rect([6, 34]);               // side spring
+    xz(0, 38) translate([-2.5, 125]) rect([6, 30]);                  // backstop
     yz(-60, 190) translate([21.6, 2.1]) rect([40, 7.4]);             // brace, behind the board
     xz(-1.9, 38) translate([152.25, -0.05]) rect([105.4, 2.9]);      // lower spring and stops
     // beside the buttons only the slim rim in front of the board stays
@@ -211,7 +224,7 @@ module front() difference() {
         difference() {
             // bevel along the whole outline, on the bed
             translate([0, root_d + lap, 0]) rotate([90, 0, 0])
-                offset_sweep(silhouette, height = root_d + lap - front_y, top = os_chamfer(2));
+                offset_sweep(silhouette, height = root_d + lap - front_y, top = os_chamfer(bevel));
             facet();
             hollow();
             front_room();
@@ -222,8 +235,8 @@ module front() difference() {
     // window over the lit area
     xz(front_y - lap, 4) window2d();
     hull() {
-        xz(front_y - 0.02, front_y) offset(delta = 0.8) window2d();
-        xz(front_y + 0.78, front_y + 0.8) window2d();
+        xz(front_y - 0.02, front_y) offset(delta = 0.6) window2d();
+        xz(front_y + 0.58, front_y + 0.6) window2d();
     }
     for (z = m5_z) {
         translate([m5_x, plate_y[0] + lap, z]) xrot(90) cyl(d = M5_CLEAR, h = plate_y[0] + lap - m5_tip + 0.2, anchor = BOTTOM);
@@ -250,10 +263,18 @@ module brace2d() polygon([
 // Saves 20 g: the brace works as a truss, so its middle does little.
 module brace_window2d() if (brace_window) offset(r = 5) offset(delta = -5) polygon([
     [-38, 21], [78, 21], [78, rib_y(78) - rib_w], [-38, rib_y(-38) - rib_w]]);
-module slit2d() translate([134, 1.8 + spring_t + 0.8]) hull() for (x = [-1, 1]) translate([17.2 * x, 0]) circle(d = 1.6, $fn = 24);
+module slit2d() translate([132, 1.8 + spring_t + 0.8]) hull() for (x = [-1, 1]) translate([23.2 * x, 0]) circle(d = 1.6, $fn = 24);
 // 0.3 off the rail: the foot alone seats on it
 module shield2d() polygon([spot(s_at(shield_y[0], 0.3), 0.3), [wing_x - shield_gap, shield_y[0]],
                            [wing_x - shield_gap, shield_y[1]], spot(s_at(shield_y[1], 0.3), 0.3)]);
+
+// Above the cable the shield widens at 45 deg to the back plate, whose
+// corner would otherwise start printing in mid-air.
+module corner_box() difference() {
+    xy(20, 126) polygon([spot(s_at(shield_y[0], 0.3), 0.3), [wing_x - shield_gap, shield_y[0]],
+                         [wing_x - shield_gap, plate_y[1]], spot(s_at(plate_y[1], 0.3), 0.3)]);
+    yz(-90, -30) polygon([[-20, 5.1], [20, 45.1], [20, 0], [-20, 0]]);
+}
 
 module arm(springs = true) difference() {
     union() {
@@ -263,25 +284,19 @@ module arm(springs = true) difference() {
                 // rib along the rear edge, below the cable
                 xy(floor_z, floor_z + 10.8) offset(delta = -eps)
                     polygon([rib_a, rib_a - [0, 5], spot(foot_s - 5, 26), spot(foot_s, 26), rib_b]);
-                // in front of the cable, closing the strip between wing and rail;
-                // above the cable it is boxed in to the back plate
-                intersection() {
-                    union() {
-                        xy(floor_z, 130) shield2d();
-                        xy(60, 130) polygon([spot(s_at(shield_y[0], 0.3), 0.3), [wing_x - shield_gap, shield_y[0]],
-                                             [wing_x - shield_gap, plate_y[1]], spot(s_at(plate_y[1], 0.3), 0.3)]);
-                    }
-                    xy(floor_z, 126) translate([-90, -20]) square([60, 40]);
-                }
+                // in front of the cable, closing the strip between wing and rail
+                xy(floor_z, 126) shield2d();
+                corner_box();
                 foot();
                 back_plate();
+                backstop();
                 strut();
             }
             xy(-10, 20) { slit2d(); brace_window2d(); }
         }
         if (springs) { nose(); leaf(); }
         // solid stops: a push down lands here, not on the spring
-        for (x = [[102, 116], [152, 160]])
+        for (x = [[102, 108], [156, 162]])
             yz(x[0], x[1]) polygon([[2.4, floor_z], [-0.4, floor_z], [-0.4, -0.6], [1.8, 1.6], [2.4, 1.6]]);
     }
     // slot for the front's tooth, open at the tip
@@ -298,8 +313,11 @@ module arm(springs = true) difference() {
             translate([0, -key_drop]) circle(d = M8_WASHER_D + 1.5);
         }
         up(seat_t) linear_extrude(30) circle(d = M8_WASHER_D + 1);
+        // on the way there, a step keeps the washer in and the bolt deep in its T-nut
+        up(seat_t + key_step) linear_extrude(30) translate([0, -key_drop / 2]) rect([M8_WASHER_D + 1, key_drop]);
     }
     for (z = m5_z) translate([m5_x, plate_y[1] + lap, z]) xrot(90) down(lap) rotate(90) teardrop_hole(M5_CLEAR, 20);
+    for (z = m5_z) xz(plate_y[1], 30) translate([m5_x, z]) circle(d = 10.5);
     // tie hole through the rib, under the cable
     translate([tie_x, tie_y, floor_z + brace_t + 1.4]) zrot(atan2(rib_b.y - rib_a.y, rib_b.x - rib_a.x))
         cuboid([5, 30, 2.4], rounding = 0.6, edges = "Y");
@@ -338,13 +356,29 @@ module strut() intersection() {
 
 // Lower spring: a strip held at both ends; its 45 deg nose pushes the board
 // up and forward onto the lip. Drawn unbent, 0.7 into the board.
-module nose() yz(128, 140) polygon([[2.4, floor_z], [-0.8, floor_z], [-0.8, -0.1], [1.8, 2.5], [2.4, 2.5]]);
+// Narrow, with flared roots: the strip's free length is what keeps its stress low.
+module nose() intersection() {
+    yz(120, 144) polygon([[2.4, floor_z], [-0.8, floor_z], [-0.8, -0.1], [1.8, 2.5], [2.4, 2.5]]);
+    xy(-5, 5) polygon([[129, -2], [135, -2], [135, 0.6], [136.5, 1.85], [136.5, 3], [127.5, 3], [127.5, 1.85], [129, 0.6]]);
+}
 
 // Side spring: presses the rail-side edge forward, and outboard under the hook.
 module leaf() difference() {
-    xy(88, 122) polygon([[-17, 4], [-1.8, 4], [-1.8, -0.9], [-0.2, -0.9], [3.2, 2.5], [3.2, 4 + spring_t], [-17, 4 + spring_t]]);
-    xz(-3, 7) polygon([[-15, 80], [-15, 90.5], [6, 111.5], [6, 80]]);
-    yz(-1.8, 5) polygon([[4, 80], [4, 103.4], [-2, 109.4], [-2, 80]]);
+    xy(80, 124) polygon([[-17, 4], [-1.8, 4], [-1.8, -0.9], [-0.2, -0.9], [3.2, 2.5], [3.2, 4 + spring_t], [-17, 4 + spring_t]]);
+    slope(leaf_z - 40, leaf_z);
+    slope(leaf_z + leaf_w, leaf_z + 70);
+    yz(-1.9, 5) polygon([[4.3, 70], [4.3, leaf_z + 13.4], [-2, leaf_z + 19.7], [-2, 70]]);
+}
+// Everything between two 45 deg planes, given by their heights at X -15.
+module slope(z0, z1) xz(-3, 12) polygon([[-20, z0 - 5], [10, z0 + 25], [10, z1 + 25], [-20, z1 - 5]]);
+
+// Solid stop just behind the board's edge: a push on the upper corner lands
+// here and not on the leaf.
+module backstop() difference() {
+    z = leaf_z + leaf_w + 1.5;
+    xy(90, arm_top) polygon([[-17, 4.02], [-2.6, 4.02], [-2.6, stop_gap], [3, stop_gap], [3, plate_y[1] - 0.02], [-17, plate_y[1] - 0.02]]);
+    slope(z - 60, z);
+    yz(-2.7, 5) polygon([[4.3, 80], [4.3, z + 12.7], [-2, z + 19], [-2, 80]]);
 }
 
 // ---------------------------------------------------------------------
@@ -416,9 +450,9 @@ module m8_set(grow = 0) for (p = [m8_rear_low, m8_rear_high, m8_front]) on_rail(
     up(seat_t + m8_wash_t) ghost_bolt(8, m8_len);
     zrot(90) ghost_tnut();
 }
-module m5_set() for (z = m5_z) translate([m5_x, 0, z]) xrot(-90) {
-    up(plate_y[1]) ghost_bolt(5, m5_len);
-    down(2) ghost_nut(5);
+module m5_set(gap = 0) for (z = m5_z) translate([m5_x, 0, z]) xrot(-90) {
+    up(plate_y[1] + gap) ghost_bolt(5, m5_len);
+    up(nut_y[1] - 4 - gap) zrot(30) ghost_nut(5);
 }
 
 module fingers() for (z = [9.2, 21.1, 37, 57.4, 69.3]) translate([bd, 1.7, z]) yrot(90) cyl(d = 20, h = 30, anchor = BOTTOM);
@@ -437,6 +471,7 @@ module collide() intersection() {
         plug(35, 15, out = 6, grow = 0.98);  // pulled free
         fingers();
         keys();
+        m5_set(0.05);
         on_rail() translate([0, -30, -20.05]) cube([80, 260, 20]);
         difference() { m8_set(); on_rail() translate([-50, -50, -50]) cube([200, 300, seat_t + 50.02]); }
     }

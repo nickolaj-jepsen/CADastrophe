@@ -25,13 +25,15 @@ is estimated. Start with the fit test.
 
 ## Assembly
 
-1. Drop the two M5 nuts into the slots in the back of the front.
+1. Push the two M5 nuts into the slots in the back of the front, past the small
+   bumps that keep them in.
 2. Lay the front face down. Slide the board's button edge under the hook on the
    outboard side, then lower the rest of it into place.
 3. Hook the arm's tip onto the tooth at the lower outboard corner, swing the arm
    shut against the wing, and fasten it with the two M5 bolts.
 4. Put three T-nuts in the rail: two in the rear slot and one in the front slot.
-   Start the upper rear bolt with its washer, a few turns only.
+   Start the upper rear bolt with its washer, only a few turns, so there is more
+   than 7.6 mm between the washer and the rail.
 5. Hang the arm on that bolt through the keyhole and let it drop 16 mm. **Hold
    on to it until the bolt is tight:** a loose T-nut slides down the slot.
 6. Add the lower rear bolt and the front bolt, then tighten all three. Every
@@ -49,7 +51,11 @@ face down and the arm stands on its flat brace. Each one fills most of a 256 mm
 bed, so plan for one part per plate.
 
 Print in PETG with 0.2 mm layers and 5 walls: 25% infill for the front and 100%
-for the arm. Give the arm a 5 mm brim.
+for the arm. Give both parts a 5 mm brim; on
+the front, also inside the window, because the rim beside the buttons is narrow.
+
+Before you print, start an M8×14 in a T-nut in the rail and check that it still
+holds with only 4 mm of thread past the rail face. The keyhole needs that.
 
 Print the fit test first. The tooth should slide into its slot without force,
 and the springs should flex without cracking. If the tooth is tight, raise

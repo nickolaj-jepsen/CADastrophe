@@ -36,14 +36,19 @@ and 2.0 with a 40 plug bent at 20. This moves the panel about 14 back and 3
 outboard compared with uniflag. The arm fills the 8.5 strip this opens between
 wing and rail, which also hides the cable.
 
-`yaw` works from 22° to 30°; below 25° it needs a larger `rail_off`.
+`yaw` works from 25° to 30°.
 
 ## Holding the board
 
 The lower spring's 45° nose lifts the board and presses it on the lip. The side
 spring presses the rail-side edge forward and the board outboard under the hook.
-Solid stops next to the lower spring take a hard push. Both springs overlap the
-board as drawn, so the `collide` check leaves them out.
+Solid stops beside the lower spring and 0.3 behind the board's upper rail-side
+edge take a hard push. Both springs overlap the board as drawn, so the `collide`
+check leaves them out.
+
+By beam formulas the lower spring sees about 12 MPa with the board seated and
+19 MPa pushed onto its stops, the side spring at most about 22 and 32 MPa. PETG
+relaxes under a constant load, so some of the preload will fade.
 
 A tooth near the outboard corner hooks into the arm's tip. Without it, a light
 pull would bend the front around its two bolts. Its clearance is `tooth_gap`.
@@ -56,9 +61,9 @@ outboard corner:
 
 | Load | Bolts | Movement | Peak stress | Across layers |
 |---|---|---|---|---|
-| 5 N push | all three | 0.57 | 1.6 MPa | 1.0 MPa |
-| 5 N push | rear two | 0.91 | 1.7 MPa | 1.0 MPa |
-| 25 N down | all three | 1.17 | 3.4 MPa | 1.5 MPa |
+| 5 N push | all three | 0.55 | 1.6 MPa | 0.7 MPa |
+| 5 N push | rear two | 0.90 | 1.7 MPa | 1.0 MPa |
+| 25 N down | all three | 1.16 | 3.4 MPa | 1.5 MPa |
 | 25 N down | rear two | 1.29 | 3.6 MPa | 1.5 MPa |
 
 Assumed strength is 45 MPa along the layers and 25 MPa across them. The model
@@ -67,7 +72,16 @@ move somewhat more.
 
 ## Accepted trade-offs
 
-- The front's edge beside the cable opening thins to about 1.3, behind the bevel.
+- The front's edge beside the cable opening thins to about 1.6, behind the bevel.
 - The bed-side edges of the lower spring thin to 1.2 from the squish relief.
+- The rim beside the buttons is only 2.2 wide on the first layer, hence the brim.
+- To pass the keyhole, the upper bolt can have at most 4.8 of thread past the rail
+  face, against 5.6 once tight.
 - A loose T-nut slides down the slot, so the arm must be held until the upper
   bolt is tight.
+
+## Before the first print
+
+`scad check` does not notice a region that starts printing in mid-air. An early
+version of the arm had one, where the back plate meets the rail, so check the
+sliced layers after changing the arm.
