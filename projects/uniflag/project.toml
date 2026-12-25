@@ -32,8 +32,7 @@ expect_z0 = true
 max_overhang_area = 800
 max_bed = [256, 256, 256]
 
-# Render-only: the three parts mounted on the rail with the board ghosted in.
-# Gallery imagery, not a printable body — no STL/3MF, skipped by the geometry gate.
+# Render-only: the three parts mounted on the rail, with the board showing a flag.
 [[parts]]
 name = "assembly"
 defines = ['part="assembly"']

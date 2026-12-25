@@ -41,6 +41,8 @@
 //  so its notches open upward.
 // =====================================================================
 include <BOSL2/std.scad>
+include <BOSL2/beziers.scad>
+include <cadastrophe/ghosts.scad>
 $fa = 2; $fs = 0.5;
 
 part = "plate"; // [plate, bracket, frame, ring, assembly, collide]
@@ -437,10 +439,6 @@ module bracket() {
 // ---------------------------------------------------------------------
 // composition
 // ---------------------------------------------------------------------
-module board_ghost() {
-    color("seagreen", 0.5) linear_extrude(pcb_t) board2d();
-}
-
 // frame space -> bracket space: frame +x runs up the wall (xi direction),
 // frame +z points off the wall toward the driver, and the frame's back
 // plane (z = -fr_d) lands on the wall's driver-side face.
@@ -451,23 +449,84 @@ module place_on_wall() {
     translate(o) yrot(-90 - yaw) children();
 }
 
-// USB plug boot keep-out: straight micro-B inserted at the port (centre
-// usb_cy above the bottom edge; boot dia ~10, topping out at the board's
-// FRONT face), running toward the rail.
-module plug_ghost() {
-    color("crimson", 0.5)
-        translate([-half - plug_len, by(usb_cy) - 5, -8])
-            cube([plug_len + 1, 10, 10]);
+// ---------------------------------------------------------------------
+// ghosts: the board in frame space (its back on z = 0), at the places in docs/.
+// Heights on the back, chip sizes and the cable are guesses, NOT measured.
+// ---------------------------------------------------------------------
+UNLIT = "#62676d";
+
+// 32x32 at 6 mm, first one 9 in; chequered in 4x4 cells
+module leds(lit) up(pcb_t) linear_extrude(0.5)
+    for (i = [0:31], j = [0:31]) if ((floor(i / 4) + floor(j / 4)) % 2 == lit)
+        translate([bx(9 + 6 * i), by(9 + 6 * j)]) square(3.5, center = true);
+
+// Box on the back, from z0 to z1 behind the board.
+module rear(x, y, size, z1, z0 = 0)
+    translate([bx(x), by(y), -z1]) linear_extrude(z1 - z0) rect(size);
+
+module pico() rear(27.5, usb_cy, [51, 21], 1);
+
+module rear_metal() {
+    rear(3, usb_cy, [5.6, 7.5], 3.7, 1);                       // micro-B port
+    rear(42, usb_cy, [12, 10], 2.6, 1);                        // radio can
+    translate([bx(143), by(36), -6.5]) cylinder(d = 17, h = 2.5); // speaker magnet
 }
 
-// short length of the 8040 upright the bracket bolts to
-module rail_ghost() {
-    color("dimgray") translate([0, pl_h / 2 + 40, -40]) rotate([90, 0, 0])
-        linear_extrude(pl_h + 80) difference() {
-            translate([-40, 0]) square([80, 40]);
-            for (x = [-m8_x, m8_x], y = [0, 40]) translate([x, y]) square([8, 20], center = true);
-        }
+module rear_plastic() {
+    translate([bx(143), by(36), -4]) cylinder(d = 30, h = 4);  // speaker
+    rear(25, usb_cy, [7, 7], 1.9, 1);                          // RP2040
+    for (y = [44.6, 56.8, 68.8, 80.8]) rear(2.7, y, [5, 6], 3.5);
+    for (y = [9.2, 21.1, 37, 57.4, 69.3]) rear(bd - 2.7, y, [5, 6], 3.5);
 }
+
+module connectors() {
+    for (x = [80, 90]) rear(x, 2.6, [6, 4.6], 3);              // Qw/ST
+    rear(119, 18, [6, 7.5], 8);                                // battery
+}
+
+// USB lead: out of the port, over the wall foot, then down past its end
+usb_z   = -2.5;
+cable_d = 4;
+cable_z = -fr_d + cable_d / 2 + 0.1;
+function foot_x(xi) = xi - xi_bl - half;   // inverse of xi_of()
+cable   = let (y = by(usb_cy), x0 = -half - plug_len, x1 = foot_x(2))
+    bezpath_curve([[x0, y, usb_z], [x0 - 9, y, usb_z - 2], [x1, y, cable_z], [x1, y - 14, cable_z],
+                   [x1, y - 25, cable_z], [x1, y - 45, cable_z], [x1, y - 70, cable_z]], splinesteps = 24);
+tie_at  = cable[7];   // where the cable crosses the slots
+
+module usb_lead() {
+    translate([-half - plug_len, by(usb_cy), usb_z])
+        yrot(90) cuboid([8, 10, plug_len], rounding = 2, edges = "Z", anchor = BOTTOM);
+    path_sweep(circle(d = cable_d, $fn = 20), cable);
+}
+
+// strap through both slots and over the cable
+module zip_tie() {
+    module inside() hull() {
+        translate([by(zt_slot[0] + 10), -fr_d - wall_t]) square([20 - zt_slot[0], wall_t]);
+        translate([tie_at.y, tie_at.z]) circle(d = cable_d + 2.2);
+    }
+    translate([tie_at.x, 0, 0]) rotate([90, 0, 90]) linear_extrude(3.5, center = true)
+        difference() { offset(r = 1.2) inside(); inside(); }
+}
+
+module m8_set() for (sx = [-1, 1], y = m8_y) translate([sx * m8_x, y - pl_h / 2, 0]) {
+    up(pl_t) ghost_bolt(8, 14);
+    zrot(90) ghost_tnut();
+}
+module m5_set() for (p = m5_pts) translate(p) {
+    down(cb_dep) ghost_bolt(5, m5_len);
+    down(fr_d + wall_t + m5_wash_t) ghost_washer(5);
+    down(fr_d + wall_t + m5_wash_t + m5_nut_t) ghost_nut(5);
+}
+module m4_set() for (p = m4_pts) translate(p) {
+    up(ring_stk) ghost_bolt(4, m4_len);
+    down(m4_nut_z + m4_nut_t) zrot(30) ghost_nut(4);
+}
+
+// upright vertical, screen turned toward the default iso camera
+module on_rig()  zrot(105) xrot(90) children();
+module on_wall() on_rig() place_on_wall() children();
 
 // print poses, shared by the plate and the separate downloads
 module frame_print() up(fr_d) frame();                 // back-face down
@@ -495,16 +554,24 @@ else if (part == "collide") {
     }
 }
 else if (part == "assembly") {
-    // rail upright, screen turned toward the default iso camera
-    zrot(115) xrot(90) {
-        bracket();
-        rail_ghost();
-        place_on_wall() {
-            frame();
-            ring();
-            board_ghost();
-        }
-    }
+    // one colour per statement: the 3D view keeps each of them as its own solid
+    color("#ff6a13") on_rig() bracket();
+    color("#ff6a13") on_wall() frame();
+    color("#ffa040") on_wall() ring();
+    color(GHOST_ALU) on_rig() down(PROFILE_8040_D / 2) xrot(90) ghost_8040(pl_h + 80);
+    color(GHOST_STEEL) on_rig() m8_set();
+    color(GHOST_STEEL) on_wall() m5_set();
+    color(GHOST_STEEL) on_wall() m4_set();
+    color(GHOST_BLACK) on_wall() linear_extrude(pcb_t) board2d();
+    color("white") on_wall() leds(1);
+    color(UNLIT) on_wall() leds(0);
+    color("#2f8f57") on_wall() pico();
+    color(GHOST_STEEL) on_wall() rear_metal();
+    color(UNLIT) on_wall() rear_plastic();
+    color("#f4f4f0") on_wall() connectors();
+    color("#f4f4f0") on_wall() translate([bx(4), by(116), pcb_t]) linear_extrude(0.8) rect([2, 3]); // light sensor
+    color("#8a9097") on_wall() usb_lead();
+    color("#f4f4f0") on_wall() zip_tie();
 }
 else {  // printable plate: three bodies print-side down, slicer splits objects
     translate([-190, 0, 0]) bracket();
