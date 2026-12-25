@@ -455,7 +455,7 @@ class TestScadCliEndToEnd(unittest.TestCase):
         self.assertTrue(ins_data["ok"])
         self.assertEqual(len(ins_data["outputs"]), 2)
 
-        r_s2d = self._scad("render", "ebrake-bracket", "--section-2d", "x=20")
+        r_s2d = self._scad("render", "ebrake-bracket", "--section-2d", "x=-20")
         self.assertEqual(r_s2d.returncode, 0, r_s2d.stderr)
         self.assertTrue((self.ws / "projects/ebrake-bracket/output/ebrake-bracket_section2d_x.png").is_file())
         self.assertTrue((self.ws / "projects/ebrake-bracket/output/ebrake-bracket_section2d_x.svg").is_file())
