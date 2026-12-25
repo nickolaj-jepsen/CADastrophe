@@ -15,6 +15,13 @@ type ThreeDeps = {
 
 const BODY_PALETTE = [0xd6d2c4, 0xc3beb0, 0xd8c3b0, 0xbec5be] as const;
 
+// Paint back faces one flat colour, so a section through a closed solid looks filled.
+// Only while a section is on: otherwise the colour bleeds into the model's edges.
+const FLAT_BACK_FACES = `
+#if NUM_CLIPPING_PLANES > 0
+  if (!gl_FrontFacing) gl_FragColor = vec4(0.66, 0.34, 0.24, 1.0);
+#endif`;
+
 let threePromise: Promise<ThreeDeps> | null = null;
 let controlsInstalled = false;
 
@@ -61,8 +68,8 @@ function parseMaxBed(raw: string | undefined): [number, number, number] | null {
 
 function isEditableTarget(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
-  const tag = el.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+  if (el instanceof HTMLInputElement) return !["radio", "checkbox", "range", "button"].includes(el.type);
+  return el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable;
 }
 
 type StaticViewInfo = {
@@ -283,6 +290,8 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
     controls.smoothTime = 0.22;
     controls.draggingSmoothTime = 0.12;
     controls.dollyToCursor = false;
+    // One finger up or down scrolls the page (touch-action in Stage.astro), so two fingers tilt.
+    controls.touches.two = CameraControls.ACTION.TOUCH_DOLLY_ROTATE;
 
     const monoFont = getComputedStyle(container).getPropertyValue("--mono").trim() || "ui-monospace, monospace";
     const gizmo = new ViewportGizmo(camera, renderer, {
@@ -458,18 +467,18 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
         min = -currentSize.x / 2;
         max = currentSize.x / 2;
       } else {
-        clipPlane.normal.set(0, -1, 0);
+        // The camera starts on the -Y side, so cut away the near half.
+        clipPlane.normal.set(0, 1, 0);
         min = -currentSize.y / 2;
         max = currentSize.y / 2;
       }
       const value = Math.round(((min + max) / 2) * 2) / 2;
-      clipPlane.constant = value;
-      requestRender();
+      setClipValue(value);
       return { min: Math.floor(min * 2) / 2, max: Math.ceil(max * 2) / 2, value };
     }
 
     function setClipValue(value: number) {
-      clipPlane.constant = value;
+      clipPlane.constant = clipPlane.normal.y > 0 ? -value : value;
       requestRender();
     }
 
@@ -532,13 +541,20 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
         else oldMat.dispose();
 
         const color = BODY_PALETTE[idx % BODY_PALETTE.length]!;
-        mesh.material = new THREE.MeshStandardMaterial({
+        const material = new THREE.MeshStandardMaterial({
           color: meshes.length > 1 ? color : BODY_PALETTE[0],
           metalness: 0.05,
           roughness: 0.55,
           side: THREE.DoubleSide,
           clippingPlanes: [clipPlane],
         });
+        material.onBeforeCompile = (shader) => {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            "#include <dithering_fragment>",
+            `#include <dithering_fragment>\n${FLAT_BACK_FACES}`,
+          );
+        };
+        mesh.material = material;
       });
 
       group.updateMatrixWorld(true);
@@ -673,7 +689,12 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
       exit3D();
       return;
     }
-    const sr = activeStageRadio();
+    let sr = activeStageRadio();
+    if (sr && !sr.dataset.model && !sr.dataset.stl) {
+      // The assembled view has no model: move to the printable one, so tab and caption match it.
+      sr = stageRadios.find((r) => r.value === "plate") ?? sr;
+      sr.checked = true;
+    }
     const url = sr?.dataset.model || sr?.dataset.stl || defaultModel;
     const label = sr?.dataset.model || sr?.dataset.stl ? (sr.dataset.label ?? defaultLabel) : defaultLabel;
     const bed = sr?.dataset.model || sr?.dataset.stl ? parseMaxBed(sr.dataset.maxBed) : defaultMaxBed;
@@ -735,7 +756,7 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
 
   document.querySelectorAll<HTMLButtonElement>("[data-view-3d]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const sr = stageRadios.find((r) => r.value === btn.dataset.view3d);
+      const sr = stageRadios.find((r) => r.value === btn.getAttribute("data-view-3d"));
       if (sr) sr.checked = true;
       stage.scrollIntoView({ behavior: "smooth", block: "start" });
       const url = btn.dataset.model || btn.dataset.stl || defaultModel;
@@ -759,7 +780,8 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
     }
   });
 
-  window.addEventListener("pagehide", () => {
+  window.addEventListener("pagehide", (e) => {
+    if (e.persisted) return; // kept for the Back button, which restores the page with its viewer
     engine?.dispose();
     engine = null;
   });

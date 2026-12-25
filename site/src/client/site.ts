@@ -41,8 +41,8 @@ function initIndexFilter() {
   document.addEventListener("keydown", (e) => {
     if (!input) return;
     if (e.key === "/" && document.activeElement !== input) {
-      const tag = document.activeElement?.tagName ?? "";
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const el = document.activeElement;
+      if (el?.matches('input:not([type="radio"]), textarea, select')) return;
       e.preventDefault();
       input.focus();
       input.select();
