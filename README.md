@@ -69,6 +69,7 @@ Reusable FDM helpers and hardware constants live in
 - **[ebrake-bracket](projects/ebrake-bracket/)** — An L-bracket that mounts a USB hall-effect handbrake to a GT Omega PRIME Lite 8040 side rail.
 - **[magnet-puck](projects/magnet-puck/)** — A puck with two slide-in ring magnets that hooks into a perforated steel panel and pinches one 50–80 l bag to it.
 - **[uniflag](projects/uniflag/)** — Mounts a Pimoroni Cosmic Unicorn running uniflag on a GT Omega PRIME Lite upright, angled 25°.
+- **[uniflag-wing](projects/uniflag-wing/)** — Holds a Pimoroni Cosmic Unicorn on an 8040 upright, angled 25°, with open buttons and the USB cable hidden behind.
 <!-- projects:end -->
 
 The [gallery site](https://nickolaj-jepsen.github.io/CADastrophe/) is the
