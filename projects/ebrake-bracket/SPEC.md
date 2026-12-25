@@ -4,8 +4,8 @@ Measured interfaces and design rationale for `ebrake-bracket.scad` (the source
 of truth). All units millimetres. Status: **design rev 2** — rev 1 was printed
 and test-fitted (holes line up on both the handbrake and the rail; `leg_h=75`
 kept); rev 2 keeps every verified interface, is geometry-verified (watertight,
-bbox, 28 clearance asserts) and audited (assembly access, printability, code,
-design review), but is not yet printed.
+bbox, 28 clearance asserts), audited (assembly access, printability, code,
+design review), and test-printed.
 
 ## Why rev 2
 

@@ -10,7 +10,8 @@ in Y, so you can mount it on either side of the rig.
 
 ## Revision 2
 
-Revision 1 was printed and test-fitted, confirming both hole patterns and
+This is revision 2, which has been test-printed. Revision 1 was printed and
+test-fitted first, confirming both hole patterns and
 keeping `leg_h = 75`. Its upper rail bolts at y = ±44 mm sat directly behind
 the handbrake's corner nuts, so you could not reach them with the handbrake in
 place.
