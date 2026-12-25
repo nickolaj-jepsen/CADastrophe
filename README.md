@@ -50,8 +50,9 @@ and `[[sweeps]]`. `scad validate <name|--all>` checks the schema;
 ## Shared library
 
 Reusable FDM helpers and hardware constants live in
-[`lib/cadastrophe/`](lib/cadastrophe/) (`fdm.scad` and `hardware.scad`) and are
-mounted on `OPENSCADPATH` automatically.
+[`lib/cadastrophe/`](lib/cadastrophe/) (`fdm.scad`, `hardware.scad`, and
+`ghosts.scad` with stand-in hardware for assembly views) and are mounted on
+`OPENSCADPATH` automatically.
 
 ## Automation
 
