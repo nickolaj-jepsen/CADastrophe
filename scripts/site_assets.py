@@ -167,8 +167,8 @@ def git_built_from(root):
 
 
 def extract_params(scad_path):
-    """Best-effort parameter table from the .scad header. Stops at the first
-    module/function (everything after is derived geometry, not a user knob)."""
+    """Best-effort parameter table from the .scad header. Stops at the
+    `derived` group or the first module/function: neither holds user knobs."""
     params, group = [], None
     for line in scad_path.read_text(encoding="utf-8", errors="replace").splitlines():
         s = line.strip()
@@ -177,6 +177,8 @@ def extract_params(scad_path):
         m = GROUP_RE.match(s)
         if m:
             group = (m.group(1) or m.group(2)).strip()
+            if group.lower().startswith("derived"):
+                break
             continue
         m = PARAM_RE.match(s)
         if m and not m.group(1).startswith("$"):
@@ -232,6 +234,7 @@ def mesh_stats(stl_path, material=None):
         "bbox": f"{b['x']:.1f} × {b['y']:.1f} × {b['z']:.1f} mm",
         "volume": f"{r['volume_mm3'] / 1000.0:.1f} cm³",
         "triangles": f"{r['triangle_count']:,}",
+        "bodies": int(r["body_count"]),
         "watertight": bool(r["is_watertight"] and r["is_winding_consistent"]),
         "estMass": _fmt_mass(r["volume_mm3"], density),
         "estMassMaterial": mat_label,
@@ -477,6 +480,7 @@ def _collect_artifact_ctx(base, label, outdir, repo, *, material=None, max_bed=N
             "localFile": f.name,
             "size": _fmt_bytes(f.stat().st_size),
         })
+    stats = mesh_stats(stl, material=material)
     return {
         "label": label,
         "stl": f"models/{stl.name}",
@@ -486,7 +490,8 @@ def _collect_artifact_ctx(base, label, outdir, repo, *, material=None, max_bed=N
         "maxBed": [float(v) for v in max_bed] if max_bed else None,
         "downloads": _split_downloads(downloads),
         "images": _collect_view_images(base, outdir),
-        "stats": mesh_stats(stl, material=material),
+        "stats": stats,
+        "bodies": stats["bodies"] if stats else 1,
     }
 
 
@@ -525,12 +530,13 @@ def build_project_ctx(projdir, meta, repo):
             if art:
                 secondary_parts.append(art)
 
-    multipart = bool(secondary_parts)
-    label = "Complete plate" if multipart else "Part"
-    primary = _collect_artifact_ctx(name, label, outdir, repo, material=mat, max_bed=default_bed)
+    primary = _collect_artifact_ctx(name, "Part", outdir, repo, material=mat, max_bed=default_bed)
     if primary is None:
         log(f"warning: {name} dropped — no printable STL", err=True)
         return None
+    combined = primary["bodies"] > 1
+    if combined:
+        primary["label"] = "All parts"
 
     hero_src = _iso_or_first(assembly_views[0]["images"]) if assembly_views else None
     hero_base = assembly_views[0]["base"] if (hero_src and assembly_views) else name
@@ -563,7 +569,7 @@ def build_project_ctx(projdir, meta, repo):
         })
     stages.append({
         "id": "plate",
-        "label": "Complete plate" if multipart else "Part",
+        "label": primary["label"],
         "kind": "plate",
         "images": primary["images"],
         "stl": primary["stl"],
@@ -620,7 +626,9 @@ def build_project_ctx(projdir, meta, repo):
     }
 
     spec_summary = []
-    if pstats:
+    if combined:
+        spec_summary.append(f"{primary['bodies']} parts")
+    elif pstats:
         spec_summary.append(pstats["bbox"])
     if mat:
         spec_summary.append(mat.split(" (", 1)[0])
@@ -628,9 +636,6 @@ def build_project_ctx(projdir, meta, repo):
         spec_summary.append("no supports")
     elif pr.get("supports") is True:
         spec_summary.append("supports")
-    if secondary_parts:
-        n_parts = len(secondary_parts)
-        spec_summary.append(f"{n_parts} {'part' if n_parts == 1 else 'parts'}")
 
     search_text = " ".join([
         meta["title"],

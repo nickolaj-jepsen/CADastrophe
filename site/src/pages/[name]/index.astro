@@ -86,7 +86,10 @@ const formatPartLabel = (label: string) => {
         <div class="quick-dl">
           <a class="dl-primary" href={downloadUrl(project.name, primaryDl)} download title={primaryDl.file}>
             <Icon name="download" class="dl-icon" />
-            <span class="k">Download {primaryDl.label}</span>
+            <span class="k">
+              Download {project.primary.bodies > 1 ? "all parts, " : ""}
+              {primaryDl.label}
+            </span>
             <span class="dl-meta mono">{primaryDl.size}</span>
           </a>
           {(altDownloads.length > 0 || repo) && (
@@ -159,7 +162,7 @@ const formatPartLabel = (label: string) => {
                     data-stl={projectAsset(project.name, project.primary.stl)}
                     data-model={projectAsset(project.name, project.primary.model ?? project.primary.stl)}
                     data-max-bed={project.primary.maxBed?.join(",") ?? ""}
-                    data-label="Complete plate"
+                    data-label={project.primary.label}
                   >
                     <Icon name="cube" />
                     <span>View in 3D</span>
@@ -277,7 +280,19 @@ const formatPartLabel = (label: string) => {
               ) : (
                 <code>{project.name}.scad</code>
               )}{" "}
-              and re-export to adjust the part.
+              and re-export to adjust the part. It needs{" "}
+              <a class="lnk out" href="https://github.com/BelfrySCAD/BOSL2">
+                BOSL2
+              </a>{" "}
+              and this repo's{" "}
+              {repo ? (
+                <a class="lnk out" href={`https://github.com/${repo}/tree/main/lib`}>
+                  <code>lib/</code>
+                </a>
+              ) : (
+                <code>lib/</code>
+              )}{" "}
+              on <code>OPENSCADPATH</code>; <code>nix develop</code> in a clone sets up both.
             </p>
             <div class="table">
               <table class="spec-table">
@@ -333,7 +348,7 @@ const formatPartLabel = (label: string) => {
         <dl class="facts">
           {project.facts.dimensions && (
             <>
-              <dt>Dimensions</dt>
+              <dt>{project.primary.bodies > 1 ? "Combined file" : "Dimensions"}</dt>
               <dd class="mono">{project.facts.dimensions}</dd>
             </>
           )}

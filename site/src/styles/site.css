@@ -787,6 +787,10 @@ h1 {
 }
 
 @media (max-width: 40rem) {
+  .spec-table td.val {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
   h1 {
     line-height: calc(5 * var(--u));
   }

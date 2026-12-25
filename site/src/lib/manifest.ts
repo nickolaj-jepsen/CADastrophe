@@ -52,6 +52,8 @@ export interface Artifact {
   downloads: SplitDownloads;
   images: ViewImage[];
   stats: MeshStats | null;
+  /** Separate solids in the file: more than one means a combined file. */
+  bodies: number;
 }
 
 export interface AssemblyView {

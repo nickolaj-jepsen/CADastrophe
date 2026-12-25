@@ -36,6 +36,7 @@ class TestSiteAssets(unittest.TestCase):
                     "bbox": "10.0 × 20.0 × 30.0 mm",
                     "volume": "5.0 cm³",
                     "triangles": "12",
+                    "bodies": 1,
                     "watertight": True,
                     "estMass": "~6.2 g",
                     "estMassMaterial": "PLA",
@@ -97,6 +98,7 @@ class TestSiteAssets(unittest.TestCase):
                 "bbox": "10.0 × 10.0 × 10.0 mm",
                 "volume": "1.0 cm³",
                 "triangles": "12",
+                "bodies": 1,
                 "watertight": True,
                 "estMass": "~1.2 g",
                 "estMassMaterial": "PLA",
@@ -108,11 +110,24 @@ class TestSiteAssets(unittest.TestCase):
             self.assertEqual(ctx["ogImageFile"], "demo_iso.png")
             self.assertEqual(ctx["facts"]["est_mass"], "~1.2 g")
             self.assertEqual(ctx["facts"]["est_mass_material"], "PLA")
-            self.assertIn("1 part", ctx["specSummary"])
+            self.assertEqual(ctx["primary"]["label"], "Part")
+            self.assertIn("10.0 × 10.0 × 10.0 mm", ctx["specSummary"])
+
+            with mock.patch.object(site_assets, "mesh_stats", return_value={**fake_stats, "bodies": 3}):
+                combined = site_assets.build_project_ctx(projdir, meta, "owner/repo")
+            self.assertEqual(combined["stages"][0]["label"], "All parts")
+            self.assertIn("3 parts", combined["specSummary"])
+            self.assertNotIn("10.0 × 10.0 × 10.0 mm", combined["specSummary"])
             self.assertEqual(ctx["stages"][0]["model"], "models/demo.3mf")
             self.assertEqual(ctx["stages"][0]["maxBed"], [256.0, 256.0, 256.0])
             self.assertEqual(ctx["stages"][1]["model"], "models/demo-sub.stl")
             self.assertEqual(ctx["stages"][1]["maxBed"], [180.0, 180.0, 180.0])
+
+    def test_extract_params_stops_at_the_derived_group(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scad = Path(tmp) / "demo.scad"
+            scad.write_text("/* [Body] */\nw = 10; // width\n// --- derived (mm) ---\nhalf = w / 2;\n", encoding="utf-8")
+            self.assertEqual([p["name"] for p in site_assets.extract_params(scad)], ["w"])
 
     def test_placeholder_images_creates_missing_without_overwrite(self):
         with tempfile.TemporaryDirectory() as tmp:
