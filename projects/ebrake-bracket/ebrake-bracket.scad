@@ -32,6 +32,7 @@
 //  in-plane. PETG/ASA, >=4 walls, 40-50% infill.
 // =====================================================================
 include <BOSL2/std.scad>
+include <cadastrophe/ghosts.scad>
 $fa = 2; $fs = 0.5;
 
 part = "bracket";     // [bracket, assembly]
@@ -308,15 +309,102 @@ module ebrake_bracket() {
     }
 }
 
-// 8040 side rail, its top flush with the shelf, and the handbrake base plate
-module rig_ghost() {
-    color("dimgray") translate([-leg_th - 40, -110, leg_h - 80]) cube([40, 220, 80]);
-    color("firebrick") translate([plat_margin, -bp_len / 2, leg_h]) cube([bp_wid, bp_len, 4]);
+// ---------------------------------------------------------------------
+// ghosts: the rail, and a generic USB handbrake. Of the handbrake only the
+// plate's footprint and corner holes are measured; the rest is drawn by eye.
+// ---------------------------------------------------------------------
+hb_red   = "#c4262e";
+hb_t     = 6;          // base plate
+hb_gap   = 20;         // between the side plates
+hb_side  = 5;
+hb_pivot = [14, 24];   // [y, z] above the shelf
+hb_rod_z = 50;
+hb_post  = -26;        // the spring pushes against this y
+hb_arm   = 62;         // pivot to grip
+hb_lean  = 8;          // at rest, away from the driver
+lever_w  = 22;
+lever_y  = hb_pivot.x + (hb_rod_z - hb_pivot.y) * tan(hb_lean) - lever_w / 2 / cos(hb_lean); // its face at the rod
+
+module on_shelf() { translate([plat_depth() / 2, 0, leg_h]) children(); }
+module on_lever() { on_shelf() translate([0, hb_pivot.x, hb_pivot.y]) xrot(-hb_lean) children(); }
+module along_x(w) { rotate([90, 0, 90]) linear_extrude(w, center = true) children(); }
+
+module hb_body() difference() {
+    union() {
+        linear_extrude(hb_t) rect([bp_wid, bp_len], rounding = 4);
+        for (s = [-1, 1]) right(s * (hb_gap + hb_side) / 2) along_x(hb_side) difference() {
+            round2d(r = 5) polygon([[-34, 1], [30, 1], [30, 36], [-10, 36], [-20, 62], [-34, 62]]);
+            translate([-12, 21]) circle(d = 18);
+        }
+        translate([0, hb_post, 1]) cuboid([hb_gap + 0.02, 8, 59], anchor = BACK + BOTTOM);
+    }
+    for (x = [-1, 1], y = [-1, 1]) translate([x * bp_pitch_wid / 2, y * bp_pitch_len / 2]) cyl(d = bp_hole_d, h = 3 * hb_t);
+    for (y = [-1, 1]) back(y * 18) linear_extrude(3 * hb_t, center = true) rect([8, 22], rounding = 4);
+    translate([0, hb_pivot.x, hb_pivot.y]) xcyl(d = 8.4, h = 2 * bp_wid);
+    up(hb_rod_z) ycyl(d = 8.4, h = bp_len);
+}
+
+module hb_lever() difference() {
+    on_lever() difference() {
+        union() {
+            along_x(12) hull() { circle(d = lever_w); back(hb_arm - 1) rect([lever_w, 2]); }
+            xcyl(d = 16, h = hb_gap - 0.4);
+        }
+        xcyl(d = 8.4, h = 2 * hb_gap);
+    }
+    on_shelf() translate([0, lever_y, hb_rod_z]) ycyl(d = 8.4, h = 3 * lever_w);
+}
+
+module hb_grip() difference() {
+    $fn = 72;
+    union() {
+        cyl(d = 28, h = 112, rounding2 = 5, anchor = BOTTOM);
+        cyl(d = 33, h = 9, rounding = 3, anchor = BOTTOM);
+    }
+    for (z = [18 : 8 : 98]) up(z) rotate_extrude() right(14) circle(d = 2.4, $fn = 8);
+}
+
+module hb_spring() {
+    l = lever_y - hb_post - 2.5;
+    translate([0, hb_post + 1.25, hb_rod_z]) xrot(-90)
+        path_sweep(circle(d = 2.5, $fn = 10), [for (a = [0 : 15 : 6 * 360]) [7.7 * cos(a), 7.7 * sin(a), l * a / 2160]]);
+}
+
+module plate_fastener() {
+    up(leg_h + hb_t) ghost_bolt(8, 25);
+    up(shelf_z0()) zflip() { ghost_washer(8); up(1.6) ghost_nut(8); }
+}
+
+// origin on the leg's inboard face, which is z = 0 here
+module rail_fastener(washer) {
+    up(washer ? 1.6 : -spot_seat) ghost_bolt(8, 16);
+    if (washer) ghost_washer(8);
+    down(leg_th) zrot(90) ghost_tnut();
 }
 
 if (part == "assembly") {
-    ebrake_bracket();
-    rig_ghost();
+    // one color() per statement keeps the solids apart in the 3D view
+    color("#16b85c") ebrake_bracket();
+    // Placed by its slots, so its top is 5 mm above the shelf. SPEC.md also calls
+    // the shelf flush: on an 80 mm profile the two cannot both be right.
+    color(GHOST_ALU) translate([-leg_th - PROFILE_8040_D / 2, 0, (rail_z0 + rail_z1()) / 2])
+        rotate([-90, -90, 0]) ghost_8040(220);
+    color(hb_red) on_shelf() hb_body();
+    color(GHOST_ALU) hb_lever();
+    color(GHOST_BLACK) on_lever() up(hb_arm) hb_grip();
+    color(GHOST_STEEL) on_shelf() hb_spring();
+    color(GHOST_BLACK) on_shelf() translate([0, hb_post - 24, hb_rod_z]) ycyl(d = 8, h = 80, chamfer = 1, anchor = FWD);
+    color(GHOST_STEEL) on_shelf() translate([0, hb_post - 8, hb_rod_z]) xrot(90) ghost_nut(8);
+    color(GHOST_STEEL) on_shelf() translate([hb_gap / 2 + hb_side, hb_pivot.x, hb_pivot.y]) yrot(90) {
+        ghost_bolt(8, 40);
+        down(hb_gap + 2 * hb_side) zflip() ghost_nut(8);
+    }
+    for (x = [-1, 1], y = [-1, 1]) color(GHOST_STEEL)
+        translate([(plat_depth() + x * bp_pitch_wid) / 2, y * bp_pitch_len / 2, 0]) plate_fastener();
+    for (y = [-1, 1]) color(GHOST_STEEL)
+        translate([0, y * rail_low_y / 2, rail_z0]) yrot(90) rail_fastener(washer = true);
+    for (y = [-1, 1]) color(GHOST_STEEL)
+        translate([0, y * rail_top_y / 2, rail_z1()]) yrot(90) rail_fastener(washer = false);
 }
 else {  // print pose: rail face on the bed
     up(leg_th) yrot(-90) ebrake_bracket();
