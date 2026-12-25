@@ -24,7 +24,8 @@ scad inspect my-part --all   # single-build geometry report + echoes/warnings + 
 scad check --all             # run project.toml checks, parts, and sweeps
 scad docs cuboid             # offline version-exact BOSL2 + cadastrophe docs
 scad sweep my-part --sweep w=20,30,40 --expect-z0
-scad diff my-part HEAD       # numeric + visual delta against a git ref
+scad diff my-part HEAD       # numeric + boolean vol + visual delta against a git ref
+scad clean my-part           # remove generated files inside projects/my-part/output/
 scad site --serve            # build the gallery site locally and preview on :8000
 ```
 

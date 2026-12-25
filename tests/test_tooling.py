@@ -18,9 +18,11 @@ DIAG_PY = SCRIPTS_DIR / "mesh_diag.py"
 META_PY = SCRIPTS_DIR / "project_meta.py"
 DOCS_PY = SCRIPTS_DIR / "bosl2_docs.py"
 SITE_ASSETS_PY = SCRIPTS_DIR / "site_assets.py"
+SCAD_CHECK_PY = SCRIPTS_DIR / "scad_check.py"
 
 sys.path.insert(0, str(SCRIPTS_DIR))
 import project_meta  # noqa: E402
+import scad_cli  # noqa: E402
 
 
 def _env_with_lib():
@@ -156,6 +158,93 @@ class TestGeometryReport(unittest.TestCase):
         res_bad = _run_py(REPORT_PY, stl, "--strict", "--json", "--max-bed", "150x150x50")
         self.assertEqual(res_bad.returncode, 1)
 
+    def test_bridge_vs_unsupported_ceiling(self):
+        # Build a watertight arch/bridge (two pillars + 12 mm span roof) via OpenSCAD.
+        arch_scad = self.tmp / "arch.scad"
+        arch_stl = self.tmp / "arch.stl"
+        arch_scad.write_text(
+            "difference() {\n"
+            "  cube([24, 10, 12]);\n"
+            "  translate([6, -1, -1]) cube([12, 12, 9]);\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        subprocess.run(
+            ["openscad", "--backend=Manifold", "--export-format=binstl", "-o", str(arch_stl), str(arch_scad)],
+            check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        res_arch = _run_py(REPORT_PY, str(arch_stl), "--strict", "--json", "--max-unsupported-ceiling", "1")
+        self.assertEqual(res_arch.returncode, 0, res_arch.stderr + res_arch.stdout)
+        data_arch = json.loads(res_arch.stdout)
+        self.assertGreater(data_arch["overhangs"]["bridge_area_mm2"], 100.0)
+        self.assertAlmostEqual(data_arch["overhangs"]["unsupported_ceiling_area_mm2"], 0.0, places=2)
+
+        # Cantilevered L-arm must still register as an unsupported ceiling.
+        arm_scad = self.tmp / "arm.scad"
+        arm_stl = self.tmp / "arm.stl"
+        arm_scad.write_text(
+            "union() {\n"
+            "  cube([10, 10, 15]);\n"
+            "  translate([9, 0, 10]) cube([11, 10, 5]);\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        subprocess.run(
+            ["openscad", "--backend=Manifold", "--export-format=binstl", "-o", str(arm_stl), str(arm_scad)],
+            check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        res_arm = _run_py(REPORT_PY, str(arm_stl), "--strict", "--json", "--max-unsupported-ceiling", "1")
+        self.assertEqual(res_arm.returncode, 1)
+        data_arm = json.loads(res_arm.stdout)
+        self.assertGreater(data_arm["overhangs"]["unsupported_ceiling_area_mm2"], 90.0)
+
+    def test_multibody_expect_z0_catches_floating_second_body(self):
+        m = trimesh.util.concatenate([
+            _box_at([10, 10, 10], z_min=0.0, x_off=0.0),
+            _box_at([10, 10, 10], z_min=5.0, x_off=25.0),
+        ])
+        stl = self._export(m, "one_floating.stl")
+        res = _run_py(REPORT_PY, stl, "--strict", "--json", "--expect-z0")
+        self.assertEqual(res.returncode, 1)
+        data = json.loads(res.stdout)
+        self.assertFalse(data["ok"])
+        self.assertTrue(any("body #1" in f for f in data["failures"]), data["failures"])
+
+    def test_bed_stability_stable_and_unstable(self):
+        stl_ok = self._export(_box_at([20, 20, 20], z_min=0.0), "stable.stl")
+        res_ok = _run_py(REPORT_PY, stl_ok, "--strict", "--json", "--expect-stable")
+        self.assertEqual(res_ok.returncode, 0, res_ok.stderr + res_ok.stdout)
+        self.assertTrue(json.loads(res_ok.stdout)["bed_stability"]["stable"])
+
+        # Heavy cantilevered top whose CoM falls outside the small base footprint.
+        base = _box_at([6, 6, 10], z_min=0.0, x_off=0.0)
+        top = _box_at([40, 20, 20], z_min=10.0, x_off=25.0)
+        stl_bad = self._export(trimesh.util.concatenate([base, top]), "unstable.stl")
+        res_bad = _run_py(REPORT_PY, stl_bad, "--json", "--expect-stable")
+        self.assertEqual(res_bad.returncode, 1)
+        data_bad = json.loads(res_bad.stdout)
+        self.assertFalse(data_bad["bed_stability"]["stable"])
+
+    def test_thin_wall_detection(self):
+        stl_thin = self._export(_box_at([20, 20, 0.4], z_min=0.0), "thin.stl")
+        res_thin = _run_py(REPORT_PY, stl_thin, "--strict", "--json", "--min-wall", "0.8")
+        self.assertEqual(res_thin.returncode, 1)
+        data_thin = json.loads(res_thin.stdout)
+        self.assertLess(data_thin["thin_walls"]["p05_wall_mm"], 0.8)
+
+        stl_thick = self._export(_box_at([20, 20, 2.0], z_min=0.0), "thick.stl")
+        res_thick = _run_py(REPORT_PY, stl_thick, "--strict", "--json", "--min-wall", "0.8")
+        self.assertEqual(res_thick.returncode, 0, res_thick.stderr + res_thick.stdout)
+        self.assertGreaterEqual(json.loads(res_thick.stdout)["thin_walls"]["p05_wall_mm"], 1.9)
+
+    def test_material_density_label(self):
+        stl = self._export(_box_at([10, 10, 10], z_min=0.0), "pla.stl")
+        res = _run_py(REPORT_PY, stl, "--json", "--material", "PLA")
+        self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
+        data = json.loads(res.stdout)
+        self.assertEqual(data["est_mass_material"], "PLA")
+        self.assertAlmostEqual(data["est_mass_g"], 1.24, places=2)
+
 
 class TestMeshDiag(unittest.TestCase):
     def test_bed_map_and_heatmap_pngs(self):
@@ -177,6 +266,23 @@ class TestMeshDiag(unittest.TestCase):
             r2 = _run_py(DIAG_PY, str(stl), "--heatmap", str(hm_png), "--size", "240x240")
             self.assertEqual(r2.returncode, 0, r2.stderr)
             self.assertTrue(hm_png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+
+    def test_section_grid_leaves_svg_untouched(self):
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            svg = tmp / "sec.svg"
+            svg_content = (
+                '<?xml version="1.0" standalone="no"?>\n'
+                '<svg width="20mm" height="20mm" viewBox="-10 -10 20 20" xmlns="http://www.w3.org/2000/svg">\n'
+                '<path d="M -5,-5 L 5,-5 L 5,5 L -5,5 Z" stroke="black" fill="lightgray" stroke-width="0.5"/>\n'
+                '</svg>\n'
+            )
+            svg.write_text(svg_content, encoding="utf-8")
+            png = tmp / "sec.png"
+            r = _run_py(DIAG_PY, str(svg), "--section-grid", str(png), "--footer", "test grid", "--size", "300x300")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertTrue(png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+            self.assertEqual(svg.read_text(encoding="utf-8"), svg_content)
 
 
 class TestProjectMeta(unittest.TestCase):
@@ -258,6 +364,30 @@ class TestProjectMeta(unittest.TestCase):
         self.assertIn("wrong type", res.stderr)
         self.assertIn("Bad_Name", res.stderr)
 
+    def test_extended_sweep_and_check_keys_no_warning(self):
+        p = self.tmp / "ext-proj"
+        p.mkdir()
+        (p / "project.toml").write_text(
+            '[[checks]]\n'
+            'name = "default"\n'
+            'expect_stable = true\n'
+            'max_unsupported_ceiling = 0\n'
+            'min_wall_mm = 0.8\n'
+            '[[sweeps]]\n'
+            'name = "size"\n'
+            'var = "s"\n'
+            'values = [10, 20]\n'
+            'expect_euler = 2\n'
+            'overhang_deg = 45\n'
+            'max_unsupported_ceiling = 5\n'
+            'min_wall_mm = 0.8\n'
+            'expect_stable = true\n',
+            encoding="utf-8",
+        )
+        res = _run_py(META_PY, str(p), "--check")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(res.stderr, "")
+
 
 class TestBosl2Docs(unittest.TestCase):
     def test_exact_and_substring_lookups(self):
@@ -294,7 +424,7 @@ class TestScadCliEndToEnd(unittest.TestCase):
 
     def _scad(self, *args):
         return subprocess.run(
-            ["bash", str(self.ws / "scripts" / "scad.sh"), *args],
+            [sys.executable, str(self.ws / "scripts" / "scad_cli.py"), *args],
             cwd=str(self.ws),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -406,15 +536,51 @@ class TestScadCliEndToEnd(unittest.TestCase):
         subprocess.run(["git", "init"], cwd=str(self.ws), check=True, stdout=subprocess.DEVNULL)
         subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(self.ws), check=True)
         subprocess.run(["git", "config", "user.name", "Test"], cwd=str(self.ws), check=True)
-        subprocess.run(["git", "add", "projects/fixture"], cwd=str(self.ws), check=True)
+        subprocess.run(["git", "add", "projects/fixture", "lib"], cwd=str(self.ws), check=True)
         subprocess.run(["git", "commit", "-m", "init"], cwd=str(self.ws), check=True, stdout=subprocess.DEVNULL)
 
         scad_txt = (fix / "fixture.scad").read_text(encoding="utf-8")
         (fix / "fixture.scad").write_text(scad_txt.replace("w = 20;", "w = 28;"), encoding="utf-8")
-        r_diff = self._scad("diff", "fixture", "HEAD", "--heatmap", "-D", 'part="a"')
+        r_diff = self._scad("diff", "fixture", "HEAD", "--heatmap", "--json", "-D", 'part="a"')
         self.assertEqual(r_diff.returncode, 0, r_diff.stderr + r_diff.stdout)
-        self.assertIn("delta", r_diff.stdout)
+        diff_data = json.loads(r_diff.stdout)
+        self.assertTrue(diff_data["lib_archived"])
+        self.assertGreater(diff_data["added_mm3"], 0.0)
         self.assertTrue((out / "fixture_diff.png").is_file())
+
+        # Equal-sign flag parsing across inspect and sweep.
+        r_ins_eq = self._scad("inspect", "fixture", "--json", "--no-render", "--expect-bodies=1", "-D", 'part="a"')
+        self.assertEqual(r_ins_eq.returncode, 0, r_ins_eq.stderr + r_ins_eq.stdout)
+        r_sw_eq = self._scad("sweep", "fixture", "--sweep", "w=20,24", "-D", 'part="a"', "--expect-bodies=1")
+        self.assertEqual(r_sw_eq.returncode, 0, r_sw_eq.stderr + r_sw_eq.stdout)
+
+        # Shared check runner reuses prebuilt STLs without rebuilding.
+        r_pre = _run_py(SCAD_CHECK_PY, str(fix), "--prebuilt-dir", str(out), "--json", env=self.env)
+        self.assertEqual(r_pre.returncode, 0, r_pre.stderr + r_pre.stdout)
+        pre_data = json.loads(r_pre.stdout)
+        self.assertTrue(pre_data["ok"])
+        by_label = {r["label"]: r for r in pre_data["results"]}
+        self.assertTrue(by_label["part:a"]["reused"])
+        self.assertTrue(by_label["part:b"]["reused"])
+
+        # Verify dynamic tiling helper never collapses >4 views into 2x2.
+        self.assertEqual(scad_cli.compute_tile(2), "2x1")
+        self.assertEqual(scad_cli.compute_tile(4), "2x2")
+        self.assertEqual(scad_cli.compute_tile(6), "3x2")
+
+        # Verify slicer flag mapping helper.
+        self.assertEqual(
+            scad_cli.slicer_flags_from_print(
+                {"layer_height_mm": 0.2, "walls": 4, "infill": "40–50%", "supports": True}
+            ),
+            ["--layer-height", "0.2", "--perimeters", "4", "--fill-density", "40%", "--support-material"],
+        )
+
+        # scad clean clears output/ artifacts cleanly.
+        self.assertTrue(any(out.iterdir()))
+        r_cln = self._scad("clean", "fixture")
+        self.assertEqual(r_cln.returncode, 0, r_cln.stderr + r_cln.stdout)
+        self.assertEqual(list(out.iterdir()), [])
 
 
 class TestSiteAssets(unittest.TestCase):

@@ -114,6 +114,19 @@ class TestSiteAssets(unittest.TestCase):
             self.assertEqual(ctx["stages"][1]["model"], "models/demo-sub.stl")
             self.assertEqual(ctx["stages"][1]["maxBed"], [180.0, 180.0, 180.0])
 
+    def test_placeholder_images_creates_missing_without_overwrite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            projdir = Path(tmp) / "demo"
+            outdir = projdir / "output"
+            outdir.mkdir(parents=True)
+            existing = b"existing-image-bytes"
+            (outdir / "demo_iso.png").write_bytes(existing)
+            meta = {"parts": [{"name": "cap", "defines": ['part="cap"'], "render_only": False}]}
+            site_assets._ensure_placeholder_images([(projdir, meta, outdir, {})])
+            # Existing render untouched; missing part image created as valid PNG.
+            self.assertEqual((outdir / "demo_iso.png").read_bytes(), existing)
+            self.assertTrue((outdir / "demo-cap_iso.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+
 
 if __name__ == "__main__":
     unittest.main()
