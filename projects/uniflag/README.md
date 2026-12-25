@@ -3,9 +3,8 @@
 A three-part mount for a Pimoroni Cosmic Unicorn running
 [uniflag](https://github.com/nickolaj-jepsen/uniflag) as a SimHub virtual flag.
 It bolts to the outboard face of the right wheel-deck upright on a GT Omega
-PRIME Lite 8040 rig and angles the 32×32 LED screen 25° toward the seat. The
-default export puts all three bodies on one print plate, or you can download
-each part on its own.
+PRIME Lite 8040 rig and angles the 32×32 LED screen 25° toward the seat. Each
+part is a separate download, and a combined file holds all three.
 
 ## Parts
 
@@ -33,10 +32,11 @@ Follow this order so every fastener stays reachable:
 
 ## Print
 
-All three bodies already lie flat in the exported plate: the bracket sits
-rail-face down (its 25° wall self-supports and the M5 bores are teardropped),
-the frame sits back-face down with the notches open upward, and the ring sits
-front-face down.
+A 256 mm bed takes one part at a time, so plan for three plates. Every file is
+exported in its print pose: the bracket sits rail-face down (its 25° wall
+self-supports and the M5 bores are teardropped), the frame sits back-face down
+with the notches open upward, and the ring sits front-face down. The combined
+file is 604 mm wide, so let your slicer arrange its three bodies.
 
 Print in PETG on an open-frame printer such as the Bambu A1, because ASA warps
 at this footprint. Use 0.2 mm layers, at least 4 walls, 40–50% infill, and no

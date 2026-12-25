@@ -67,6 +67,8 @@ face, at the bottom).
   The part is symmetric in Y, so it is not handed.
 - **Z** = up. Leg rises from 0 to `leg_h`; the shelf is at the top.
 
+The exported file is turned so the rail face (X = −leg_th) sits on the bed.
+
 ## What changed, rev 1 → rev 2
 
 | Area | Rev 1 | Rev 2 | Why |

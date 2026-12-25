@@ -7,8 +7,8 @@ status = "wip"
 printed = true
 tags = ["sim-racing", "8040-profile", "led-matrix", "cosmic-unicorn", "mount"]
 
-# The default part="plate" body is all three parts laid out flat for printing;
-# these split them into individually downloadable STL/3MF bodies.
+# The default part="plate" body lays all three parts out flat, 604 mm wide;
+# these are the same print poses as separate files, one per 256 mm bed.
 [[parts]]
 name = "bracket"
 defines = ['part="bracket"']
@@ -20,6 +20,8 @@ max_bed = [256, 256, 256]
 name = "frame"
 defines = ['part="frame"']
 expect_bodies = 1
+expect_z0 = true
+max_overhang_area = 900
 max_bed = [256, 256, 256]
 
 [[parts]]
@@ -27,6 +29,7 @@ name = "ring"
 defines = ['part="ring"']
 expect_bodies = 1
 expect_z0 = true
+max_overhang_area = 800
 max_bed = [256, 256, 256]
 
 # Render-only: the three parts mounted on the rail with the board ghosted in.
@@ -52,7 +55,7 @@ layer_height_mm = 0.2
 infill = "40–50%"
 walls = 4
 supports = false
-orientation = "All three bodies lie print-ready on the plate: bracket rail-face down, frame back-face down, and clamp ring front-face down."
+orientation = "As exported: bracket rail-face down, frame back-face down, and clamp ring front-face down. The combined file is 604 mm wide, so on a 256 mm bed it takes three plates. Use the separate files, or let your slicer arrange the 3MF."
 notes = "Use PETG on an open-frame printer (ASA warps at this footprint) with a 5 mm brim on the frame and ring over textured PEI. No supports are needed."
 
 [[bom]]

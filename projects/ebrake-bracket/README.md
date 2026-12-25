@@ -45,7 +45,8 @@ M8×16 socket head bolts with T-nuts for the rail.
 
 ## Print
 
-Print with the rail face on the bed for both a fit-check and the final part.
+Print as exported, with the rail face on the bed, for both a fit-check and the
+final part.
 This orientation needs no supports, and layers stack inboard along X so the
 pull force (−Y) and part weight (−Z) load every layer in-plane rather than
 across the layer bond. The only ceilings are the 8 mm-deep window rims and

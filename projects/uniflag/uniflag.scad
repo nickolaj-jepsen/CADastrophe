@@ -67,13 +67,15 @@ fr_d      = 12;     // frame depth — uniform; the back face IS the wall contac
 
 /* [Edge windows — board-edge mm, y from board bottom / x from board left] */
 usb_cy    = 17;         // port centreline above the bottom edge
-usb_y     = [11, 23];   usb_nd = 9;   // USB tunnel depth (boot reaches 8 behind the board)
+usb_y     = [11, 23];   // USB tunnel span
+usb_nd    = 9;          // USB tunnel depth (boot reaches 8 behind the board)
 // Buttons are rear-mounted with flush plungers (bodies ~5 in from the edge,
 // nothing protrudes) — the windows are fingertip reach-ins. Their depth
 // stops 3 short of fr_d: that continuous back strip keeps both side bands
 // (and the row-1 flange tab) connected, and because the frame prints
 // BACK-face down it is a floor on the bed, not a bridge.
-btnl_y    = [43, 84];   btn_nd = 9;   // A/B/C/D finger window
+btnl_y    = [43, 84];                 // A/B/C/D finger window
+btn_nd    = 9;                        // finger window depth
 btnr_y    = [5, 73];                  // Vol/Zzz/Lux finger window
 keepl_y   = [0, 92];    // rear-lip keep-outs: Pico + left switch bodies
 keepr_y   = [0, 78];    // right switch bodies
@@ -458,9 +460,22 @@ module plug_ghost() {
             cube([plug_len + 1, 10, 10]);
 }
 
+// short length of the 8040 upright the bracket bolts to
+module rail_ghost() {
+    color("dimgray") translate([0, pl_h / 2 + 40, -40]) rotate([90, 0, 0])
+        linear_extrude(pl_h + 80) difference() {
+            translate([-40, 0]) square([80, 40]);
+            for (x = [-m8_x, m8_x], y = [0, 40]) translate([x, y]) square([8, 20], center = true);
+        }
+}
+
+// print poses, shared by the plate and the separate downloads
+module frame_print() up(fr_d) frame();                 // back-face down
+module ring_print()  up(ring_stk) yrot(180) ring();    // front-face down
+
 if (part == "bracket") bracket();
-else if (part == "frame") frame();
-else if (part == "ring") ring();
+else if (part == "frame") frame_print();
+else if (part == "ring") ring_print();
 else if (part == "collide") {
     // must render EMPTY ("Current top level object is empty"): board + plug
     // vs all three printed parts. Ghosts shrunk 0.05/side so the intended
@@ -480,15 +495,19 @@ else if (part == "collide") {
     }
 }
 else if (part == "assembly") {
-    bracket();
-    place_on_wall() {
-        frame();
-        ring();
-        board_ghost();
+    // rail upright, screen turned toward the default iso camera
+    zrot(115) xrot(90) {
+        bracket();
+        rail_ghost();
+        place_on_wall() {
+            frame();
+            ring();
+            board_ghost();
+        }
     }
 }
 else {  // printable plate: three bodies print-side down, slicer splits objects
     translate([-190, 0, 0]) bracket();
-    up(fr_d) frame();                                       // back-face down
-    translate([245, 0, 0]) up(ring_stk) yrot(180) ring();   // front-face down
+    frame_print();
+    translate([245, 0, 0]) ring_print();
 }

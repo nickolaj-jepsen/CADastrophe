@@ -13,14 +13,22 @@ layer_height_mm = 0.2
 infill = "40–50% (15% gyroid for a fit-check)"
 walls = 4
 supports = false
-orientation = "Rail face on the bed, support-free, so every layer loads in-plane."
+orientation = "As exported, with the rail face on the bed, so every layer loads in-plane."
 notes = "Add about 0.1 mm of X-Y hole compensation if the M8 bolts bind. With PETG, torque the M8s to 3–4 N·m and re-torque them after a day."
 max_bed = [256, 256, 256]
 
+# Render-only: the bracket on its rail with the handbrake base plate on the shelf.
+[[parts]]
+name = "assembly"
+defines = ['part="assembly"']
+render_only = true
+
+# Standing on its foot instead of the rail face, the part has over 6500 mm2 of overhang.
 [[checks]]
 name = "default"
 expect_bodies = 1
 expect_z0 = true
+max_overhang_area = 900
 
 [[sweeps]]
 name = "leg-height"

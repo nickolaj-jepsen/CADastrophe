@@ -23,7 +23,8 @@
 //     (first-layer squish must not bind bolts or lift the leg).
 //   * Rounded shelf corners and leg edges.
 //
-//  Frame: origin at the bottom-rear corner of the leg, on the rail face.
+//  Model frame (the export is turned rail face down, see the end of the file):
+//    origin at the bottom-rear corner of the leg, on the rail face.
 //    X = inboard (cantilever) . Y = along the rail (-Y = pull) . Z = up.
 //
 //  Print with the RAIL FACE on the bed: support-free, and layers stack
@@ -32,6 +33,8 @@
 // =====================================================================
 include <BOSL2/std.scad>
 $fa = 2; $fs = 0.5;
+
+part = "bracket";     // [bracket, assembly]
 
 /* [Handbrake base plate - measured with calipers, 4 corner holes] */
 bp_len       = 104;    // plate length, along the rail (Y)
@@ -305,4 +308,16 @@ module ebrake_bracket() {
     }
 }
 
-ebrake_bracket();
+// 8040 side rail, its top flush with the shelf, and the handbrake base plate
+module rig_ghost() {
+    color("dimgray") translate([-leg_th - 40, -110, leg_h - 80]) cube([40, 220, 80]);
+    color("firebrick") translate([plat_margin, -bp_len / 2, leg_h]) cube([bp_wid, bp_len, 4]);
+}
+
+if (part == "assembly") {
+    ebrake_bracket();
+    rig_ghost();
+}
+else {  // print pose: rail face on the bed
+    up(leg_th) yrot(-90) ebrake_bracket();
+}
