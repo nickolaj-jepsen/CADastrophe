@@ -15,9 +15,10 @@ result
 result-*
 .direnv/
 
-# Python bytecode cache
+# Python bytecode and lint cache
 __pycache__/
 *.pyc
+.ruff_cache/
 
 # Editor / OS noise
 *.swp

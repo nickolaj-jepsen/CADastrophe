@@ -3,7 +3,7 @@
 
 The file is OPTIONAL: every key has a default, so tooling never breaks on a
 project without one. This module is the single source of truth for the schema —
-the `scad` CLI shells out to it and site_gen.py imports it.
+the `scad` CLI shells out to it and site_assets.py imports it.
 
 Usage:
     project_meta.py PROJECT_DIR --json    # merged metadata, defaults applied
@@ -44,7 +44,10 @@ SCHEMA = {
         "expect_bodies": int,
         "expect_euler": int,
         "expect_z0": bool,
+        "expect_stable": bool,
         "max_overhang_area": (int, float),
+        "max_unsupported_ceiling": (int, float),
+        "min_wall_mm": (int, float),
         "overhang_deg": (int, float),
         "max_bed": ("list", (int, float)),
     },
@@ -55,7 +58,10 @@ SCHEMA = {
         "expect_bodies": int,
         "expect_euler": int,
         "expect_z0": bool,
+        "expect_stable": bool,
         "max_overhang_area": (int, float),
+        "max_unsupported_ceiling": (int, float),
+        "min_wall_mm": (int, float),
         "overhang_deg": (int, float),
         "max_bed": ("list", (int, float)),
     },
@@ -66,8 +72,13 @@ SCHEMA = {
         "defines": ("list", str),
         "expect_empty": bool,
         "expect_bodies": int,
+        "expect_euler": int,
         "expect_z0": bool,
+        "expect_stable": bool,
+        "overhang_deg": (int, float),
         "max_overhang_area": (int, float),
+        "max_unsupported_ceiling": (int, float),
+        "min_wall_mm": (int, float),
         "max_bed": ("list", (int, float)),
     },
     "print": {
@@ -98,7 +109,10 @@ PART_CHECK_KEYS = (
     "expect_bodies",
     "expect_euler",
     "expect_z0",
+    "expect_stable",
     "max_overhang_area",
+    "max_unsupported_ceiling",
+    "min_wall_mm",
     "overhang_deg",
     "max_bed",
 )

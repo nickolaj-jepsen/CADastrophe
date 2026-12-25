@@ -102,7 +102,7 @@ def _project_source_hash(projdir, lib_hash, defines):
     for d in defines:
         h.update(d.encode("utf-8"))
         h.update(b"\0")
-    scad_files = sorted(projdir.glob("*.scad"))
+    scad_files = sorted(projdir.rglob("*.scad"))
     h.update(_tree_hash(scad_files).encode("utf-8"))
     return h.hexdigest()
 
@@ -189,27 +189,29 @@ def extract_params(scad_path):
     return params
 
 
-_MATERIAL_DENSITIES = (
-    ("pla", 1.24, "PLA"),
-    ("petg", 1.27, "PETG"),
-    ("asa", 1.07, "ASA"),
-    ("abs", 1.04, "ABS"),
-    ("tpu", 1.21, "TPU"),
-    ("nylon", 1.14, "PA"),
-    ("pa", 1.14, "PA"),
-    ("pc", 1.20, "PC"),
+_material_density = geometry_report.material_density
+
+_PLACEHOLDER_PNG = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+    b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\x0f\x00"
+    b"\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
 )
 
 
-def _material_density(material):
-    """Return (density_g_cm3, short_label) for a free-text material string."""
-    if material:
-        primary = material.split("(", 1)[0].split(" or ", 1)[0].strip().lower()
-        for candidate in (primary, material.lower()):
-            for key, density, label in _MATERIAL_DENSITIES:
-                if re.search(rf"\b{key}\b", candidate):
-                    return density, label
-    return 1.27, "PETG"
+def _ensure_placeholder_images(project_entries):
+    """Write a minimal 1x1 *_iso.png where no view image exists (never overwrites)."""
+    created = 0
+    for projdir, meta, outdir, _cache in project_entries:
+        name = projdir.name
+        bases = [name] + [f"{name}-{part['name']}" for part in meta["parts"]]
+        for base in bases:
+            if _collect_view_images(base, outdir):
+                continue
+            outdir.mkdir(parents=True, exist_ok=True)
+            (outdir / f"{base}_iso.png").write_bytes(_PLACEHOLDER_PNG)
+            created += 1
+    if created:
+        log(f"wrote {created} placeholder image(s) for smoke build")
 
 
 def _fmt_mass(volume_mm3, density):
@@ -673,6 +675,7 @@ def main(argv=None):
     p.add_argument("--repo", help="GitHub owner/name for release download + source links")
     p.add_argument("--artifacts", help="directory of pre-built <base>.stl/.3mf (e.g. Nix result/)")
     p.add_argument("--skip-render", action="store_true", help="skip building/rendering; collect existing output/")
+    p.add_argument("--placeholder-images", action="store_true", help="with --skip-render, write 1x1 placeholder PNGs for missing views")
     p.add_argument("--force", action="store_true", help="ignore render cache and rebuild everything")
     p.add_argument("--jobs", type=int, default=default_jobs, help=f"parallel workers (default: {default_jobs})")
     args = p.parse_args(argv)
@@ -825,6 +828,9 @@ def main(argv=None):
 
         for _outdir, cache in caches_by_name.values():
             _save_cache(_outdir, cache)
+
+    if args.placeholder_images:
+        _ensure_placeholder_images(project_entries)
 
     # Stage C: assemble manifest JSON.
     projects = []
