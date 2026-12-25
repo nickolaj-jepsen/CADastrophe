@@ -366,6 +366,8 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
     });
     controls.addEventListener("wake", requestRender);
     controls.addEventListener("control", requestRender);
+    // Without a frame after release, camera-controls ignores the next drag.
+    controls.addEventListener("controlend", requestRender);
 
     const gizmoEl = container.querySelector<HTMLElement>(".viewer-gizmo");
     if (gizmoEl) {
@@ -414,6 +416,7 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
       const span = Math.max(40, Math.ceil(Math.max(partSpan, bedSpan) / 10) * 10);
       currentGrid = new THREE.GridHelper(span, span / 10, 0x4a4845, 0x2d2c2a);
       currentGrid.rotation.x = Math.PI / 2;
+      currentGrid.position.z = -0.1; // clear of the part's underside, or it shows through sections
       scene.add(currentGrid);
 
       if (currentShowBed && currentMaxBed) {
