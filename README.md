@@ -73,6 +73,13 @@ mounted on `OPENSCADPATH` automatically.
 The [gallery site](https://nickolaj-jepsen.github.io/CADastrophe/) is the
 canonical, always-current list.
 
+## License
+
+The code, including `lib/` and the site, is licensed under
+[GPL-3.0-or-later](LICENSE). Everything in `projects/`, and the STL and 3MF
+files built from it, is dedicated to the public domain under
+[CC0 1.0](projects/LICENSE).
+
 ## Agentic development
 
 Repository rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` symlinks to it),
