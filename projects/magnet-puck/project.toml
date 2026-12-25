@@ -14,7 +14,7 @@ infill = "15%"
 walls = 3
 supports = false
 orientation = "As exported, with the smooth front on the bed and the hook pointing up."
-notes = "Let the slicer bridge the roof over the magnet slot, 17 mm wall to wall. Print one, slide its magnets in, and yank a real bag from it before printing the rest."
+notes = "Let the slicer bridge the roof over the magnet slot, 18 mm wall to wall. Print one, slide its magnets in, and yank a real bag from it before printing the rest."
 max_bed = [256, 256, 256]
 
 # The open pocket: more grip, but the magnets need glue.
@@ -28,14 +28,14 @@ name = "assembly"
 defines = ['part="assembly"']
 render_only = true
 
-# 279 mm2 is the roof over the slot, bridged. The rest is the step behind the
+# 305 mm2 is the roof over the slot, bridged. The rest is the step behind the
 # hook: 7 mm wide, 52-61 degrees from vertical.
 [[checks]]
 name = "default"
 expect_bodies = 1
 expect_euler = 2
 expect_z0 = true
-max_overhang_area = 335
+max_overhang_area = 360
 max_unsupported_ceiling = 1
 
 [[checks]]
@@ -51,16 +51,33 @@ expect_euler = 2
 expect_z0 = true
 max_overhang_area = 55
 
-[[checks]]
-name = "glued-collide"
+[[sweeps]]
+name = "glued-tip"
+var = "tip"
+values = [0, 8, 15.5]
+defines = ['hold="glue"', 'part="collide"']
+expect_empty = true
+
+[[sweeps]]
+name = "glued-sheet-thickness"
+var = "sheet_t"
+values = [1, 2.7]
+defines = ['hold="glue"', 'part="collide"', 'tip=15.5']
+expect_empty = true
+
+[[sweeps]]
+name = "glued-hole-size"
+var = "panel_d"
+values = [9.7, 10.5]
 defines = ['hold="glue"', 'part="collide"', 'tip=14']
 expect_empty = true
 
-# Lifting the lip by up to 14 degrees loads a bag, and nothing may jam on the way.
+# Pressing the pad rocks the puck open. 14 degrees loads a bag, the pad lands on
+# the panel at 16, and nothing may jam on the way.
 [[sweeps]]
 name = "tip"
 var = "tip"
-values = [4, 8, 11, 14]
+values = [4, 8, 11, 14, 15.5]
 defines = ['part="collide"']
 expect_empty = true
 
@@ -68,13 +85,13 @@ expect_empty = true
 name = "sheet-thickness"
 var = "sheet_t"
 values = [1, 1.5, 2.7]
-defines = ['part="collide"', 'tip=14']
+defines = ['part="collide"', 'tip=15.5']
 expect_empty = true
 
 [[sweeps]]
 name = "hole-size"
-var = "hole_d"
-values = [9.5, 10.5]
+var = "panel_d"
+values = [9.7, 10.5]
 defines = ['part="collide"', 'tip=14']
 expect_empty = true
 
@@ -102,9 +119,9 @@ expect_bodies = 1
 expect_z0 = true
 
 [[bom]]
-name = "Neodymium ring magnet, 17 × 2 mm, 5 mm hole"
+name = "Neodymium ring magnet, 17.5–18 × 2.5 mm, 5 mm hole"
 qty = 2
-spec = "Per puck, stacked. Three make up for most of the grip the roof costs."
+spec = "Per puck, stacked."
 
 [[bom]]
 name = "Superglue gel or two-part epoxy"

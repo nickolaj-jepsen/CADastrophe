@@ -25,8 +25,8 @@ hold = "slot"; // [slot, glue]
 
 /* [Magnets - rings, stacked] */
 magnets  = 2;      // per puck; two pull about twice as hard as one
-mag_d    = 17;
-mag_t    = 2;      // each
+mag_d    = 17.8;   // measured 17.5-18
+mag_t    = 2.5;    // each: two measure 5
 mag_bore = 5;      // ghost only
 mag_fit  = 0.4;    // pocket diameter clearance
 
@@ -42,22 +42,29 @@ slit     = 1;
 proud    = 0.2;    // the stack stands out of the plastic by this, so it touches the film
 
 /* [Puck] */
-width    = 22;     // round the magnet
-neck_w   = 14;     // round the hook
+width    = 22.5;   // round the magnet
 skin     = 1.4;    // plastic in front of the magnets
 reach    = 14;     // hook to magnet = one hole spacing, so the ring lands around the next hole down
 lip      = 5;      // grip below the magnet: short, since an outward pull levers on it
 lip_t    = 1.4;    // lip edge thickness
+
+/* [Press pad: push it and the lip swings open, gloves on] */
+press    = 16;     // degrees until the pad lies flat on the panel; must stay under the unhooking angle
+pad_w    = 16;
+pad_t    = 2;      // at the tip
+
+/* [Finish] */
 foot_ch  = 0.6;    // bed-edge chamfer: elephant-foot relief + soft front
 
 /* [Panel - hook size, and the ghosts] */
-hole_d   = 10;     // measured
+hole_d   = 10;     // measured; sizes the hook
+panel_d  = 10;     // the ghost panel's holes: vary this to try the same hook in other holes
 mesh_p   = 14;     // hole spacing: read off a photo, NOT measured
 sheet_t  = 2;      // guess
 
 /* [Ghosts only] */
 film_t   = 0.3;    // folded bag corner between magnet and steel
-tip      = 0;      // lip lifted by this many degrees; 14 loads a bag
+tip      = 0;      // rocked open by this many degrees; 14 loads a bag
 pucks    = 6;
 bag_drop = 320;    // drawn length only; real bags hang ~800
 
@@ -73,16 +80,16 @@ hook_y   = slotted ? -proud : 0;     // so the hook meets the sheet alike in bot
 mouth    = width / 2;                // the slot opens towards +x
 strain   = 1.5 * skin * grab / tongue_l^2;
 hook_w   = 0.7 * hole_d;
-hook_low = -0.26 * hole_d;   // clears the hole's back rim while the puck tips 14 degrees
-neck_z   = -3;
+hook_low = -0.26 * hole_d;   // clears the hole's back rim while the puck rocks open
+pad_top  = (thick - pad_t) / tan(press);
 lip_top  = -reach - pocket_d / 2 - (slotted ? 2 : 0.9); // the roof's strands need wall to land on
 lip_end  = -reach - lip - (width - 6) / 2;
 gap      = max(mag_y, 0) + film_t;   // puck back to panel face, with a bag in
 
 // Hook side view [y, z]. The step behind the sheet holds until the lip is
-// lifted about 22 degrees (16 on 1 mm sheet, see SPEC.md). The slope at
+// lifted about 21 degrees (15 on 1 mm sheet, see SPEC.md). The slope at
 // the root is there because an outward pull splits the layers in that corner.
-hook_path = [[-1.5, hook_low], [4.6, hook_low], [7.8, hook_low + 3.2], [8.8, 7.2], [7.4, 8.4],
+hook_path = [[-1.5, hook_low], [2.4, hook_low], [7.8, hook_low + 3.4], [8.8, 7.2], [7.4, 8.4],
              [4.4, 4.6], [3.2, 2.4], [1.1, 2.4], [0, 3.5], [-1.5, 3.5]];
 hook_top  = 8.4;
 
@@ -105,6 +112,7 @@ assert(skin >= 1.2, "plastic in front of the magnets < 1.2 mm");
 assert(thick >= 3 && lip_t < thick, "puck too thin for its lip and hook root");
 assert((width - pocket_d) / 2 >= 1.6, "pocket wall < 1.6 mm: raise width");
 assert(hook_low - (pocket_d / 2 - reach) >= 1.6, "pocket runs into the hook: raise reach");
+assert(thick - pad_t >= 2, "puck too thin to rock");
 assert(lip_end < lip_top - 2, "no room for the fingernail slope: raise lip");
 assert(sag > 0, "hook does not fit the hole");
 assert(bite >= 3, "hook barely catches the sheet: hole too large for this profile");
@@ -155,15 +163,15 @@ module slot(flex = 0) {
 module puck(flex = 0) {
     difference() {
         union() {
-            // A drop no bigger than the ring needs, to save plastic and time
-            hull() { lobe(neck_w, neck_z); middle(); }
+            hull() { lobe(pad_w, pad_top - pad_w / 2); middle(); }
             hull() { middle(); lobe(width - 6, -reach - lip); }
         }
         // back leans away at the bottom for a fingernail...
         along_x(2 * width) polygon([[0, lip_top], [lip_t - thick, lip_end], [lip_t - thick, lip_end - lap],
                                     [lap, lip_end - lap], [lap, lip_top]]);
-        // ...and at the top, so the puck can tip open
-        along_x(2 * width) polygon([[0, 2], [-12, 14], [lap, 14], [lap, 2]]);
+        // ...and behind the pad, so pressing it rocks the puck open
+        along_x(2 * width) polygon([[0, 0], [pad_t - thick, pad_top], [pad_t - thick, pad_top + lap],
+                                    [lap, pad_top + lap], [lap, 0]]);
         if (slotted) slot(flex);
         else across_y(-pocket_t, lap) circle(d = pocket_d);
     }
@@ -181,7 +189,7 @@ module panel(w, h) {
         difference() {
             rect([w, h], rounding = 4);
             for (i = [-nx : nx], j = [-nz : nz], o = [0, 0.5])
-                translate([(i + o) * mesh_col, (j + o) * mesh_p]) circle(d = hole_d, $fn = 48);
+                translate([(i + o) * mesh_col, (j + o) * mesh_p]) circle(d = panel_d, $fn = 48);
         }
 }
 
@@ -190,8 +198,9 @@ module magnet_stack()
         translate([0, mag_y - i * mag_t, -reach]) xrot(90)
             tube(od = mag_d, id = mag_bore, h = mag_t, anchor = BOTTOM);
 
-// Lifted by the lip: the puck turns about a line just above the hole's centre.
-module tipped() translate([0, -gap, 2]) xrot(-tip) down(2) children();
+// Rocked open by the pad. The puck hangs low in its hole and climbs as it opens;
+// this path clears 1-2.7 mm sheet, and 9.7-10.5 mm holes up to 14 degrees (SPEC.md).
+module tipped() translate([0, tip > 0 ? -0.65 - hook_y : -gap, tip > 0 ? 0.021 * tip - 0.54 + (hook_y + proud) * sin(tip) : 0]) xrot(-tip) children();
 
 // Flat folded corner under the magnet, then a rigid fluted drape.
 module bag() {
