@@ -1,5 +1,5 @@
 ---
-/** Previous, All parts, and Next navigation bar. */
+/** The parts before and after this one. */
 interface Link {
   href: string;
   name: string;
@@ -8,91 +8,28 @@ interface Link {
 interface Props {
   prev?: Link;
   next?: Link;
-  all: Link;
 }
 
-const { prev, next, all } = Astro.props;
+const { prev, next } = Astro.props;
 ---
 
 {(prev || next) && (
-  <nav class="pager" aria-label="Parts, previous and next">
+  <nav class="fp-pager" aria-label="Previous and next part">
     {prev && (
-      <div class="prev">
-        <span class="dir">Previous</span>
-        <a href={prev.href} rel="prev">
-          {prev.name}
-        </a>
-      </div>
+      <a class="fp-pager-link" rel="prev" href={prev.href}>
+        <span class="fp-pager-label">
+          <span class="fp-icon" data-icon="arrow-left"></span>Previous
+        </span>
+        <span class="fp-pager-title">{prev.name}</span>
+      </a>
     )}
-    <div class="all">
-      <a href={all.href}>{all.name}</a>
-    </div>
     {next && (
-      <div class="next">
-        <span class="dir">Next</span>
-        <a href={next.href} rel="next">
-          {next.name}
-        </a>
-      </div>
+      <a class="fp-pager-link" rel="next" href={next.href}>
+        <span class="fp-pager-label">
+          Next<span class="fp-icon" data-icon="arrow-right"></span>
+        </span>
+        <span class="fp-pager-title">{next.name}</span>
+      </a>
     )}
   </nav>
 )}
-
-<style>
-  .pager {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: calc(2 * var(--u));
-    margin-top: calc(8 * var(--u));
-    padding-top: calc(2 * var(--u));
-    background: linear-gradient(var(--rule-strong), var(--rule-strong)) top / 100% 1px no-repeat;
-    font-size: var(--fs-ui);
-    line-height: calc(3 * var(--u));
-  }
-
-  .pager a {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
-    text-decoration-color: var(--link-line);
-  }
-
-  .pager a:hover {
-    text-decoration-color: currentColor;
-    color: var(--white);
-  }
-
-  .pager .prev {
-    grid-column: 1;
-  }
-
-  .pager .all {
-    grid-column: 2;
-    align-self: end;
-    text-align: center;
-  }
-
-  .pager .next {
-    grid-column: 3;
-    text-align: right;
-  }
-
-  .pager .dir {
-    display: block;
-    color: var(--text-3);
-    font-size: var(--fs-sm);
-  }
-
-  .pager .prev a,
-  .pager .next a {
-    font-family: var(--mono);
-    font-weight: 700;
-    font-size: var(--fs-code);
-  }
-
-  @media (forced-colors: active) {
-    .pager {
-      border-bottom: 1px solid CanvasText;
-    }
-  }
-</style>

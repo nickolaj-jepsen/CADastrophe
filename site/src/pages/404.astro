@@ -3,15 +3,18 @@ import Base from "../layouts/Base.astro";
 import { href } from "../lib/manifest.ts";
 ---
 
-<Base title="Not found" description="Nothing lives at this address." noindex>
-  <section class="lede">
-    <h1>Not found</h1>
-    <p class="lead">
-      There is nothing at this address.{" "}
-      <a class="lnk" href={href()}>
-        Every part
-      </a>{" "}
-      is on the front page.
-    </p>
-  </section>
+<Base title="Not found" description="Nothing is at this address." noindex>
+  <div class="fp-page">
+    <main class="fp-page-main" id="main">
+      <header class="fp-intro">
+        <h1 class="fp-intro-title">This page sank</h1>
+        <p class="fp-intro-lead">Nothing is at this address. It may have moved, or the address has a typo.</p>
+        <div class="fp-intro-actions">
+          <a class="fp-button" data-variant="underline" href={href()}>
+            See all parts
+          </a>
+        </div>
+      </header>
+    </main>
+  </div>
 </Base>

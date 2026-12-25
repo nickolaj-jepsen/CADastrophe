@@ -16,7 +16,7 @@
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.9",
     "@astrojs/sitemap": "^3.7.8",
-    "@fontsource-variable/source-serif-4": "^5.3.1",
+    "@fireproofed/design": "file:vendor/fireproofed-design-0.1.0.tgz",
     "astro": "^7.4.12",
     "camera-controls": "^3.1.2",
     "shiki": "^4.4.3",

@@ -1,183 +1,124 @@
 ---
+import State from "../components/State.astro";
 import Base from "../layouts/Base.astro";
 import { loadManifest, projectAsset, projectHref } from "../lib/manifest.ts";
 
-const { projects } = loadManifest();
+const { siteTitle, projects } = loadManifest();
+const about = "3D-printable parts written in OpenSCAD. Each downloads ready to slice, with its source beside it.";
+const choices = [
+  ["all", "All"],
+  ["printed", "Printed"],
+  ["wip", "In progress"],
+];
 ---
 
 <Base
-  description="3D-printable parts written in OpenSCAD. Each downloads ready to slice, with its source beside it."
+  description={about}
   nav="parts"
   ogImage={projects[0] ? projectAsset(projects[0].name, projects[0].ogImage ?? projects[0].hero.src) : undefined}
 >
-  <section class="intro" aria-label="About">
-    <p class="lead">
-      3D-printable parts written in OpenSCAD. Each downloads ready to slice, with its source beside it.
-    </p>
-  </section>
+  <div class="fp-page">
+    <main class="fp-page-main" id="main">
+      <header class="fp-intro">
+        <h1 class="fp-intro-title">{siteTitle}</h1>
+        <p class="fp-intro-lead">{about}</p>
+      </header>
 
-  <section class="section" id="parts" aria-labelledby="parts-h">
-    <div class="section-head">
-      <h2 id="parts-h">Parts</h2>
-      <span class="count" data-part-count aria-live="polite">
-        {projects.length}
-      </span>
-      <div class="aside">
-        <div class="pick" role="radiogroup" aria-label="Show parts by status">
-          <label>
-            <input type="radio" name="status" value="all" checked />
-            All
-          </label>
-          <label>
-            <input type="radio" name="status" value="printed" />
-            Printed
-          </label>
-          <label>
-            <input type="radio" name="status" value="wip" />
-            In progress
-          </label>
-        </div>
-        <label class="filter" data-js>
-          <span class="vh">Filter parts</span>
-          <input type="search" placeholder="Filter" autocomplete="off" spellcheck="false" data-filter />
-          <kbd aria-hidden="true">/</kbd>
-        </label>
-      </div>
-    </div>
-    <p class="none" data-none hidden>
-      No parts match.
-    </p>
-    <ul class="plates">
-      {projects.map((p, i) => (
-        <li
-          class="plate-item"
-          data-printed={p.printed ? "true" : "false"}
-          data-status={p.status}
-          data-search={p.searchText}
-        >
-          <a class="plate-pic" href={projectHref(p.name)} tabindex="-1" aria-hidden="true">
-            <img
-              src={projectAsset(p.name, p.hero.src)}
-              alt={p.hero.alt}
-              loading={i < 2 ? "eager" : "lazy"}
-              decoding="async"
-            />
-          </a>
-          <div class="plate-head">
-            <h3>
-              <a href={projectHref(p.name)}>{p.title}</a>
-            </h3>
-            {p.status === "wip" && <span class="tag wip">in progress</span>}
-            {p.printed && <span class="tag ok">test-printed</span>}
+      <section class="fp-section" id="parts" aria-labelledby="parts-title">
+        <div class="fp-section-head">
+          <h2 class="fp-section-title" id="parts-title">
+            Parts
+          </h2>
+          <span class="fp-section-count">{projects.length}</span>
+          <div class="fp-section-end find">
+            <div class="fp-segmented" role="radiogroup" aria-label="Show parts by status">
+              {choices.map(([value, label]) => (
+                <label class="fp-segmented-item">
+                  <input type="radio" name="status" value={value} checked={value === "all"} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <div class="fp-filter" data-fp-script>
+              <div class="fp-filter-field">
+                <span class="fp-icon" data-icon="search"></span>
+                <input
+                  class="fp-input"
+                  type="search"
+                  aria-label="Search parts"
+                  placeholder="Search parts"
+                  autocomplete="off"
+                  aria-keyshortcuts="/"
+                  data-fp-filter="part-grid"
+                  data-fp-filter-url="q"
+                />
+                <kbd class="fp-filter-key" aria-hidden="true">
+                  /
+                </kbd>
+                <button type="button" class="fp-filter-clear" title="Clear" data-fp-filter-clear>
+                  <span class="fp-icon" data-icon="close"></span>
+                  <span class="fp-visually-hidden">Clear</span>
+                </button>
+              </div>
+              <span class="fp-filter-count" data-fp-filter-count></span>
+            </div>
           </div>
-          <p class="tagline">{p.description}</p>
-          {p.specSummary.length > 0 && <p class="plate-meta">{p.specSummary.join(", ")}</p>}
-        </li>
-      ))}
-    </ul>
-  </section>
+        </div>
+        <p class="fp-filter-none" data-fp-filter-none hidden>
+          No parts match “<span data-fp-filter-term></span>”.
+          <button type="button" class="fp-button" data-variant="underline" data-fp-filter-clear>
+            Clear the search
+          </button>
+        </p>
+        <ul role="list" class="fp-grid" id="part-grid">
+          {projects.map((p, i) => (
+            <li
+              class="fp-grid-tile"
+              data-status={p.status}
+              data-printed={p.printed ? "" : undefined}
+              data-fp-filter-words={p.searchText}
+            >
+              <div class="fp-grid-picture">
+                <img
+                  src={projectAsset(p.name, p.hero.src)}
+                  alt=""
+                  width="900"
+                  height="900"
+                  loading={i < 2 ? "eager" : "lazy"}
+                  decoding="async"
+                />
+              </div>
+              <a class="fp-grid-name" href={projectHref(p.name)}>
+                {p.title}
+              </a>
+              <p class="fp-grid-text">{p.description}</p>
+              <div class="fp-grid-meta">
+                <State project={p} />
+                {p.specSummary.map((fact) => (
+                  <span>{fact}</span>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  </div>
 </Base>
 
 <style>
-  .intro .lead {
-    margin-top: 0;
-    max-width: 44rem;
-    font-size: var(--fs-lead);
-    line-height: var(--l);
-    color: var(--white);
-    text-wrap: pretty;
-  }
-
-  .none {
-    font-size: var(--fs-ui);
-    line-height: calc(3 * var(--u));
-    color: var(--text-3);
-    margin-top: calc(2 * var(--u));
-  }
-
-  .plates {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: calc(6 * var(--u)) calc(4 * var(--u));
-  }
-
-  @media (min-width: 44rem) {
-    .plates {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  .plate-item {
-    display: grid;
-    grid-row: span 4;
-    grid-template-rows: subgrid;
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 0;
-    align-items: start;
-  }
-
-  /* Zero-JS CSS filtering driven by the status radio buttons. */
-  #parts:has(input[name="status"][value="printed"]:checked) .plate-item:not([data-printed="true"]),
-  #parts:has(input[name="status"][value="wip"]:checked) .plate-item[data-status="released"][data-printed="true"] {
-    display: none;
-  }
-
-  .plate-pic {
-    display: block;
-    position: relative;
-    aspect-ratio: 1 / 1;
-    background: var(--bg);
-    border: 1px solid var(--plate-edge);
-    overflow: hidden;
-  }
-
-  .plate-pic img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-
-  .plate-item:hover .plate-pic {
-    border-color: var(--text-3);
-  }
-
-  .plate-head {
+  .find {
     display: flex;
-    align-items: center;
     flex-wrap: wrap;
-    gap: 0 calc(1.5 * var(--u));
-    margin-top: calc(2 * var(--u));
-    min-height: var(--l);
+    gap: var(--fp-space-3);
   }
-
-  .plate-head h3 {
-    font-size: var(--fs-h3);
-    line-height: var(--l);
-    font-weight: 600;
-    color: var(--white);
+  #part-grid {
+    --fp-grid-min: 24rem;
+    --fp-grid-ratio: 1;
   }
-
-  .plate-item:hover .plate-head h3 a,
-  .plate-head h3 a:hover {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
-  }
-
-  .plate-item .tagline {
-    margin-top: var(--u);
-    font-size: var(--fs-md);
-    line-height: calc(3 * var(--u));
-    color: var(--text-2);
-    text-wrap: pretty;
-  }
-
-  .plate-meta {
-    margin-top: var(--u);
-    font-family: var(--mono);
-    font-size: var(--fs-xs);
-    line-height: calc(2.5 * var(--u));
-    color: var(--text-3);
-    font-variant-numeric: tabular-nums;
+  /* A part can be printed and still be in progress. */
+  main:has(input[value="printed"]:checked) #part-grid > :not([data-printed]),
+  main:has(input[value="wip"]:checked) #part-grid > [data-status="released"][data-printed] {
+    display: none;
   }
 </style>

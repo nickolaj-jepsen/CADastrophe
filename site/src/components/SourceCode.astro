@@ -1,6 +1,5 @@
 ---
-/** Closed Source code appendix: Shiki-highlighted OpenSCAD source with line numbers and Copy. */
-import Icon from "./Icon.astro";
+/** The OpenSCAD source of a part, closed until someone wants it. */
 import { highlightScad } from "../lib/markdown.ts";
 
 interface Props {
@@ -10,135 +9,54 @@ interface Props {
 }
 
 const { name, code, lines } = Astro.props;
-const highlighted = await highlightScad(code, name);
+const file = `${name}.scad`;
+const highlighted = await highlightScad(code, file);
 ---
 
-<details class="appendix" id="source">
-  <summary>
-    <h2>Source code</h2>
-  </summary>
-  <div class="listing">
-    <div class="listing-head">
-      <span class="path">
-        projects/{name}/{name}.scad, {lines} lines
-      </span>
-      <button type="button" class="text-btn copy-btn" data-js data-copy-source>
-        <Icon name="copy" />
-        <span data-copy-label>Copy</span>
-      </button>
-    </div>
-    <Fragment set:html={highlighted} />
-    <template data-raw-source>{code}</template>
+<section class="fp-section" id="source" aria-labelledby="source-title">
+  <div class="fp-section-head">
+    <h2 class="fp-section-title" id="source-title">
+      Source code
+    </h2>
   </div>
-</details>
+  <details class="fp-details">
+    <summary class="fp-details-summary">
+      <span>
+        <code>
+          projects/{name}/{file}
+        </code>
+        , {lines} lines
+      </span>
+    </summary>
+    <div class="fp-details-body">
+      <div class="fp-code source">
+        <div class="fp-code-head">
+          <span class="fp-code-name">{file}</span>
+          <button type="button" class="fp-copy" aria-label={`Copy ${file}`} data-fp-copy="" data-fp-script>
+            <span class="fp-copy-label">Copy</span>
+            <span class="fp-copy-done" aria-hidden="true">
+              Copied
+            </span>
+          </button>
+        </div>
+        <Fragment set:html={highlighted} />
+      </div>
+    </div>
+  </details>
+</section>
 
 <style>
-  .appendix {
-    margin-top: calc(6 * var(--u));
+  .source {
+    counter-reset: line;
   }
-
-  .appendix > summary {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    list-style: none;
-    cursor: pointer;
-    padding-top: calc(2 * var(--u));
-    background: linear-gradient(var(--rule-strong), var(--rule-strong)) top / 100% 1px no-repeat;
-  }
-
-  .appendix > summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .appendix > summary h2 {
-    font-size: var(--fs-h2);
-    line-height: var(--l);
-    font-weight: 600;
-    color: var(--white);
-  }
-
-  .appendix > summary::after {
-    content: "+";
-    font-family: var(--mono);
-    font-size: var(--fs-code);
-    color: var(--text-2);
-  }
-
-  .appendix[open] > summary {
-    margin-bottom: calc(2 * var(--u));
-  }
-
-  .appendix[open] > summary::after {
-    content: "\2212";
-  }
-
-  .appendix > summary:hover h2 {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
-  }
-
-  .listing-head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--u) calc(2 * var(--u));
-    padding-bottom: var(--u);
-    font-family: var(--mono);
-    font-size: var(--fs-sm);
-    line-height: calc(3 * var(--u));
-    color: var(--text-3);
-  }
-
-  .listing-head .path {
-    color: var(--text-2);
-    overflow-wrap: anywhere;
-  }
-
-  .copy-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-  }
-
-  .copy-btn :global(.ic) {
-    vertical-align: 0;
-  }
-
-  .listing :global(pre) {
-    overflow-x: auto;
-    padding: calc(2 * var(--u));
-    background: var(--bg-alt) !important;
-    border: 1px solid var(--plate-edge);
-    font-size: var(--fs-code);
-    line-height: calc(3 * var(--u));
-    tab-size: 2;
-    scrollbar-color: var(--ui-hi) transparent;
-    scrollbar-width: thin;
-  }
-
-  .listing :global(code) {
-    counter-reset: ln;
-    display: block;
-    min-width: max-content;
-  }
-
-  .listing :global(.line::before) {
-    counter-increment: ln;
-    content: counter(ln);
+  .source :global(.fp-code-line)::before {
+    counter-increment: line;
+    content: counter(line);
     display: inline-block;
     width: 3ch;
-    margin-right: 2ch;
-    text-align: right;
-    color: var(--text-3);
+    margin-inline-end: 2ch;
+    color: var(--fp-text-quiet);
+    text-align: end;
     user-select: none;
-  }
-
-  @media (forced-colors: active) {
-    .appendix > summary {
-      border-bottom: 1px solid CanvasText;
-    }
   }
 </style>

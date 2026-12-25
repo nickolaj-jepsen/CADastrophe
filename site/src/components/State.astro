@@ -1,0 +1,25 @@
+---
+/** How far a part is: whether it is finished, and whether anyone has printed it. */
+import type { Project } from "../lib/manifest.ts";
+
+interface Props {
+  project: Project;
+}
+
+const { status, printed } = Astro.props.project;
+---
+
+{status === "wip" && (
+  <span class="fp-state" data-state="running">
+    In progress
+  </span>
+)}
+{printed ? (
+  <span class="fp-state" data-state="done">
+    Printed
+  </span>
+) : (
+  <span class="fp-state" data-state="warning">
+    Not yet printed
+  </span>
+)}

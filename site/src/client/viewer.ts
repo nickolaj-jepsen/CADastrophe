@@ -139,6 +139,7 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
   const bedBtn = stage.querySelector<HTMLButtonElement>("[data-bed-3d]");
   const clipRadios = Array.from(stage.querySelectorAll<HTMLInputElement>('input[name="clip-axis"]'));
   const clipRange = stage.querySelector<HTMLInputElement>("[data-clip-range]");
+  const clip = stage.querySelector<HTMLElement>("[data-clip]");
   const clipValue = stage.querySelector<HTMLElement>("[data-clip-value]");
   const stageRadios = Array.from(stage.querySelectorAll<HTMLInputElement>('input[name="stage"]'));
   const groups = Array.from(stage.querySelectorAll<HTMLElement>(".stage-group"));
@@ -221,18 +222,13 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
   }
 
   function syncClipUI(rangeInfo?: { min: number; max: number; value: number } | null) {
-    if (!clipRange || !clipValue) return;
-    if (activeClipAxis === "off" || !rangeInfo) {
-      clipRange.hidden = true;
-      clipValue.hidden = true;
-      return;
-    }
+    if (!clip || !clipRange || !clipValue) return;
+    clip.hidden = activeClipAxis === "off" || !rangeInfo;
+    if (!rangeInfo) return;
     clipRange.min = String(rangeInfo.min);
     clipRange.max = String(rangeInfo.max);
     clipRange.value = String(rangeInfo.value);
-    clipRange.hidden = false;
     clipValue.textContent = `${activeClipAxis.toUpperCase()} ${rangeInfo.value.toFixed(1)} mm`;
-    clipValue.hidden = false;
   }
 
   function resetClipControls() {
@@ -317,7 +313,7 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
     // One finger up or down scrolls the page (touch-action in Stage.astro), so two fingers tilt.
     controls.touches.two = CameraControls.ACTION.TOUCH_DOLLY_ROTATE;
 
-    const monoFont = getComputedStyle(container).getPropertyValue("--mono").trim() || "ui-monospace, monospace";
+    const monoFont = getComputedStyle(container).getPropertyValue("--fp-mono").trim() || "ui-monospace, monospace";
     const gizmo = new ViewportGizmo(camera, renderer, {
       container,
       type: "sphere",
@@ -744,7 +740,7 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
 
     const seq = ++loadSeq;
     clearStatus();
-    if (!engine) viewerEl.textContent = "Loading 3D model…";
+    if (!engine) viewerEl.textContent = "Loading the 3D model";
     loadThree()
       .then((deps) => {
         if (seq !== loadSeq || !mode3d) return;
@@ -760,7 +756,7 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
         syncClipUI(engine?.setClipAxis(activeClipAxis) ?? null);
       })
       .catch(() => {
-        if (seq === loadSeq) setError("Could not load the 3D model.");
+        if (seq === loadSeq) setError("The 3D model did not load. Its files still download.");
       });
   }
 
@@ -896,9 +892,11 @@ function initLightbox(getStepView: () => (delta: -1 | 1) => StaticViewInfo | nul
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
   const closeBtn = document.createElement("button");
-  closeBtn.className = "lightbox-close";
-  closeBtn.setAttribute("aria-label", "Close");
-  closeBtn.textContent = "×";
+  closeBtn.type = "button";
+  closeBtn.className = "fp-button lightbox-close";
+  closeBtn.dataset.variant = "icon";
+  closeBtn.title = "Close";
+  closeBtn.innerHTML = '<span class="fp-icon" data-icon="close"></span><span class="fp-visually-hidden">Close</span>';
   const img = document.createElement("img");
   const caption = document.createElement("p");
   caption.className = "lightbox-caption";

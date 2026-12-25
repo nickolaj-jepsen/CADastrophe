@@ -1,0 +1,50 @@
+---
+/** One printable file of a part: its size, its downloads, and the button that shows it in 3D. */
+import { downloadUrl, projectAsset, type Artifact } from "../lib/manifest.ts";
+
+interface Props {
+  project: string;
+  part: Artifact;
+}
+
+const { project, part } = Astro.props;
+const { stats } = part;
+const words = part.label.replaceAll("-", " ");
+const label = words.charAt(0).toUpperCase() + words.slice(1);
+const downloads = [part.downloads.primary, ...part.downloads.secondary].filter((d) => d !== null);
+---
+
+<li class="fp-item">
+  <span class="fp-item-name">{label}</span>
+  {stats && (
+    <div class="fp-item-meta">
+      <span>{stats.bbox}</span>
+      <span>{stats.volume}</span>
+      {!stats.watertight && (
+        <span class="fp-state" data-state="failed">
+          Not watertight
+        </span>
+      )}
+    </div>
+  )}
+  <div class="fp-item-actions">
+    {downloads.map((d) => (
+      <a class="fp-button" data-variant="underline" href={downloadUrl(project, d)} download>
+        {d.label} {d.size}
+      </a>
+    ))}
+    <button
+      type="button"
+      class="fp-button"
+      data-variant="underline"
+      data-fp-script
+      data-view-3d
+      data-stl={projectAsset(project, part.stl)}
+      data-model={projectAsset(project, part.model ?? part.stl)}
+      data-max-bed={part.maxBed?.join(",") ?? ""}
+      data-label={label}
+    >
+      <span class="fp-icon" data-icon="cube"></span>View in 3D
+    </button>
+  </div>
+</li>

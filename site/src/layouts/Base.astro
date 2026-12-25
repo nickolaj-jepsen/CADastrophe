@@ -1,10 +1,9 @@
 ---
-/** Page shell: sticky masthead, main region, colophon footer, and site script. */
-import { Font } from "astro:assets";
+/** Page shell: masthead, page and footer. The design system styles all of it. */
+import openmono from "@fireproofed/design/fonts/openmono-regular.woff2?url";
+import serif from "@fireproofed/design/fonts/source-serif-4-latin-opsz-normal.woff2?url";
 import Logo from "../components/Logo.astro";
-import Sprite from "../components/Sprite.astro";
 import { href, loadManifest } from "../lib/manifest.ts";
-import "../styles/tokens.css";
 import "../styles/site.css";
 
 interface Props {
@@ -17,17 +16,15 @@ interface Props {
 }
 
 const { title, description, nav, noindex = false, ogImage, ogType = "website" } = Astro.props;
-const manifest = loadManifest();
-const siteTitle = manifest.siteTitle;
-const repo = manifest.repo;
-const builtFrom = manifest.builtFrom;
-const docTitle = title ? `${title} · ${siteTitle}` : siteTitle;
+const { siteTitle, repo, builtFrom } = loadManifest();
+const docTitle = title ? `${title} | ${siteTitle}` : siteTitle;
 const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString() : undefined;
 const ogImageUrl = ogImage && Astro.site ? new URL(ogImage, Astro.site).toString() : undefined;
 ---
 
 <!doctype html>
-<html lang="en">
+{/* Dark only: the pictures of the parts are rendered on the dark ground of this theme. */}
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -48,198 +45,59 @@ const ogImageUrl = ogImage && Astro.site ? new URL(ogImage, Astro.site).toString
     <meta name="twitter:title" content={docTitle} />
     <meta name="twitter:description" content={description} />
     {ogImageUrl && <meta name="twitter:image" content={ogImageUrl} />}
-    <Font cssVariable="--serif" preload={[{ style: "normal" }]} />
-    <Font cssVariable="--mono" preload={[{ weight: "400" }, { weight: "700" }]} />
-    <noscript>
-      <style is:inline>
-        [data-js] {
-          display: none !important;
-        }
-      </style>
-    </noscript>
+    {[serif, openmono].map((font) => (
+      <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+    ))}
     <slot name="head" />
   </head>
   <body>
-    <Sprite />
-    <a class="skip" href="#main">
-      Skip to content
-    </a>
-    <div class="page">
-      <header class="masthead">
-        <a class="brand" href={href()} aria-label={`${siteTitle}, home`}>
-          <Logo />
-          {siteTitle}
+    <header class="fp-masthead">
+      <a class="fp-masthead-skip" href="#main">
+        Skip to content
+      </a>
+      <a class="fp-masthead-brand" href={href()}>
+        <Logo />
+        {siteTitle}
+      </a>
+      <nav class="fp-masthead-nav" aria-label="Site">
+        <a href={href()} aria-current={nav === "parts" ? "page" : undefined}>
+          Parts
         </a>
-        <nav class="nav" aria-label="Site">
-          <a href={href()} aria-current={nav === "parts" ? "page" : undefined}>
-            parts
-          </a>
-          {repo && <a href={`https://github.com/${repo}`}>github</a>}
-        </nav>
-      </header>
-      <main id="main" tabindex="-1">
-        <slot />
-      </main>
-      <footer class="foot">
-        <p>
-          {repo ? <a href={`https://github.com/${repo}`}>{repo}</a> : siteTitle}
-          {repo && " on GitHub"}
-          {builtFrom && (
-            <>
-              , built from{" "}
-              {repo ? (
-                <a href={`https://github.com/${repo}/commit/${builtFrom.sha}`}>
-                  <code>{builtFrom.short}</code>
-                </a>
-              ) : (
+        {repo && <a href={`https://github.com/${repo}`}>GitHub</a>}
+      </nav>
+    </header>
+    <slot />
+    <footer class="fp-footer">
+      <p class="fp-footer-text">
+        {repo ? <a href={`https://github.com/${repo}`}>{repo}</a> : siteTitle}
+        {repo && " on GitHub"}
+        {builtFrom && (
+          <>
+            , built from{" "}
+            {repo ? (
+              <a href={`https://github.com/${repo}/commit/${builtFrom.sha}`}>
                 <code>{builtFrom.short}</code>
-              )}{" "}
-              of <time datetime={builtFrom.date}>{builtFrom.date}</time>
-            </>
-          )}
-          .
-          {repo && (
-            <>
-              {" "}
-              Every STL and 3MF is on the <a href={`https://github.com/${repo}/releases/tag/latest`}>latest release</a>.
-              Parts are <a href={`https://github.com/${repo}/blob/main/projects/LICENSE`}>CC0</a>, the code is{" "}
-              <a href={`https://github.com/${repo}/blob/main/LICENSE`}>GPL-3.0-or-later</a>.
-            </>
-          )}
-        </p>
-      </footer>
-    </div>
+              </a>
+            ) : (
+              <code>{builtFrom.short}</code>
+            )}{" "}
+            of <time datetime={builtFrom.date}>{builtFrom.date}</time>
+          </>
+        )}
+        .
+        {repo && (
+          <>
+            {" "}
+            Every STL and 3MF is on the <a href={`https://github.com/${repo}/releases/tag/latest`}>latest release</a>.
+            Parts are <a href={`https://github.com/${repo}/blob/main/projects/LICENSE`}>CC0</a>, the code is{" "}
+            <a href={`https://github.com/${repo}/blob/main/LICENSE`}>GPL-3.0-or-later</a>.
+          </>
+        )}
+      </p>
+    </footer>
     <script>
-      import "../client/site.ts";
+      import { start } from "@fireproofed/design/scripts";
+      start();
     </script>
   </body>
 </html>
-
-<style>
-  .skip {
-    position: absolute;
-    left: var(--gutter);
-    top: -10rem;
-    z-index: 30;
-    background: var(--bg);
-    color: var(--white);
-    padding: 0 var(--u);
-    font-family: var(--mono);
-    font-size: var(--fs-sm);
-    border: 1px solid var(--rule-strong);
-  }
-  .skip:focus {
-    top: var(--u);
-  }
-
-  .page {
-    max-width: calc(var(--wide) + 2 * var(--gutter));
-    margin: 0 auto;
-    padding: 0 var(--gutter) calc(6 * var(--u));
-  }
-
-  .masthead {
-    display: flex;
-    align-items: center;
-    gap: calc(2 * var(--u)) calc(4 * var(--u));
-    flex-wrap: wrap;
-    min-height: var(--mast);
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    background:
-      linear-gradient(var(--rule-strong), var(--rule-strong)) bottom / 100% 1px no-repeat,
-      var(--bg);
-    margin-bottom: calc(6 * var(--u));
-  }
-
-  .brand {
-    font-family: var(--mono);
-    font-weight: 700;
-    font-size: var(--fs-md);
-    line-height: var(--l);
-    color: var(--white);
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5em;
-  }
-
-  .nav {
-    display: flex;
-    gap: calc(3 * var(--u));
-    margin-left: auto;
-    font-family: var(--mono);
-    font-size: var(--fs-code);
-  }
-
-  .nav a {
-    color: var(--text-2);
-    padding: var(--u) 0;
-  }
-
-  .nav a:hover,
-  .nav a[aria-current] {
-    color: var(--text);
-  }
-
-  .nav a[aria-current] {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.45em;
-    text-decoration-color: var(--accent);
-  }
-
-  .foot {
-    margin-top: calc(10 * var(--u));
-    padding-top: calc(2 * var(--u));
-    background: linear-gradient(var(--rule), var(--rule)) top / 100% 1px no-repeat;
-    font-size: var(--fs-sm);
-    line-height: calc(3 * var(--u));
-    color: var(--text-3);
-  }
-
-  .foot a {
-    color: var(--text-2);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
-    text-decoration-color: var(--link-line);
-  }
-
-  .foot a:hover {
-    color: var(--white);
-    text-decoration-color: currentColor;
-  }
-
-  .foot code {
-    font-size: var(--mono-em);
-  }
-
-  @media (max-width: 40rem) {
-    .masthead {
-      margin-bottom: calc(4 * var(--u));
-    }
-    .nav {
-      gap: calc(2 * var(--u));
-    }
-  }
-
-  @media (max-width: 26rem) {
-    .masthead {
-      padding-top: var(--u);
-      gap: 0;
-    }
-    .nav {
-      margin-left: 0;
-      width: 100%;
-      justify-content: space-between;
-    }
-  }
-
-  @media (forced-colors: active) {
-    .masthead,
-    .foot {
-      border-bottom: 1px solid CanvasText;
-    }
-  }
-</style>

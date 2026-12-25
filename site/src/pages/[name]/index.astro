@@ -1,9 +1,10 @@
 ---
 import type { GetStaticPaths } from "astro";
-import Icon from "../../components/Icon.astro";
 import Pager from "../../components/Pager.astro";
+import PartFile from "../../components/PartFile.astro";
 import SourceCode from "../../components/SourceCode.astro";
 import Stage from "../../components/Stage.astro";
+import State from "../../components/State.astro";
 import Base from "../../layouts/Base.astro";
 import {
   downloadUrl,
@@ -36,13 +37,28 @@ const { repo } = loadManifest();
 const readmeHtml = project.hasReadme ? await renderReadme(readProjectReadme(project.name), project.name, repo) : "";
 const scadCode = readProjectScad(project.name);
 const usesRepoLib = scadCode.includes("<cadastrophe/");
+const sourceUrl = repo && `https://github.com/${repo}/blob/main/projects/${project.name}/${project.name}.scad`;
 const dl = project.primary.downloads;
 const primaryDl = dl.primary ?? dl.secondary[0] ?? null;
 const altDownloads = dl.primary ? dl.secondary : dl.secondary.slice(1);
-const formatPartLabel = (label: string) => {
-  const s = label.replaceAll("-", " ");
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
+const { facts, print } = project;
+const parts = [project.primary, ...project.secondaryParts];
+const supports = facts.supports === null ? null : facts.supports ? "needs supports" : "no supports";
+const material = [facts.material, supports].filter(Boolean).join(", ");
+const settings = [
+  facts.layer_height_mm && `${facts.layer_height_mm} mm layers`,
+  facts.walls && `${facts.walls} walls`,
+  facts.infill && `${facts.infill} infill`,
+]
+  .filter(Boolean)
+  .join(", ");
+/** The parameters under the name of their group, which is the comment above them in the source. */
+const groups = project.params.reduce<{ name: string | null; params: Project["params"] }[]>((all, param) => {
+  const last = all.at(-1);
+  if (last && last.name === param.group) last.params.push(param);
+  else all.push({ name: param.group, params: [param] });
+  return all;
+}, []);
 ---
 
 <Base
@@ -52,643 +68,319 @@ const formatPartLabel = (label: string) => {
   ogImage={projectAsset(project.name, project.ogImage ?? project.hero.src)}
   ogType="article"
 >
-  <article class="project">
-    <header class="lede wide project-head">
-      <p class="crumb">
-        <a href={href()}>Parts</a>
-      </p>
-      <h1>{project.title}</h1>
-      <p class="lead">{project.description}</p>
-      <p class="status-line">
-        {project.status === "wip" ? (
-          project.printed ? (
-            <>
-              <span class="st-wip">In progress</span>, <span class="st-ok">test-printed</span>.
-            </>
-          ) : (
-            <>
-              <span class="st-wip">In progress</span>,{" "}
-              <span class="st-warn" title="Checked in OpenSCAD, not yet test-printed.">
-                not yet printed
-              </span>
-              .
-            </>
-          )
-        ) : project.printed ? (
-          <span class="st-ok">Test-printed.</span>
-        ) : (
-          <span class="st-warn" title="Checked in OpenSCAD, not yet test-printed.">
-            Not yet printed.
-          </span>
-        )}
-      </p>
-
+  <main class="fp-page" id="main">
+    <header class="fp-intro">
+      <nav class="fp-breadcrumbs" aria-label="Breadcrumbs">
+        <ol role="list">
+          <li>
+            <a href={href()}>Parts</a>
+          </li>
+        </ol>
+      </nav>
+      <h1 class="fp-intro-title">{project.title}</h1>
+      <p class="fp-intro-lead">{project.description}</p>
+      <div class="fp-intro-meta">
+        <State project={project} />
+      </div>
       {primaryDl && (
-        <div class="quick-dl">
-          <a class="dl-primary" href={downloadUrl(project.name, primaryDl)} download title={primaryDl.file}>
-            <Icon name="download" class="dl-icon" />
-            <span class="k">
+        <div class="fp-intro-actions">
+          <a class="fp-action" href={downloadUrl(project.name, primaryDl)} download title={primaryDl.file}>
+            <span class="fp-icon" data-icon="download"></span>
+            <span class="fp-action-label">
               Download {project.primary.bodies > 1 ? "all parts, " : ""}
               {primaryDl.label}
             </span>
-            <span class="dl-meta mono">{primaryDl.size}</span>
+            <span class="fp-action-note">{primaryDl.size}</span>
           </a>
-          {(altDownloads.length > 0 || repo) && (
-            <span class="dl-alt">
-              {altDownloads.map((s, i) => (
-                <>
-                  {i > 0 && (
-                    <span class="sep" aria-hidden="true">
-                      ·
-                    </span>
-                  )}
-                  <a class="dl-secondary" href={downloadUrl(project.name, s)} download>
-                    <span class="k">{s.label}</span> <span class="dl-meta mono">{s.size}</span>
-                  </a>
-                </>
-              ))}
-              {repo && (
-                <>
-                  {altDownloads.length > 0 && (
-                    <span class="sep" aria-hidden="true">
-                      ·
-                    </span>
-                  )}
-                  <a
-                    class="lnk out"
-                    href={`https://github.com/${repo}/blob/main/projects/${project.name}/${project.name}.scad`}
-                  >
-                    Source
-                  </a>
-                </>
-              )}
-            </span>
+          {altDownloads.map((s) => (
+            <a class="fp-button" data-variant="underline" href={downloadUrl(project.name, s)} download>
+              {s.label} {s.size}
+            </a>
+          ))}
+          {sourceUrl && (
+            <a class="fp-button" data-variant="underline" href={sourceUrl}>
+              <span class="fp-icon" data-icon="external"></span>Source
+            </a>
           )}
         </div>
       )}
     </header>
 
-    <Stage project={project} />
+    <div class="fp-page-main">
+      <Stage project={project} />
 
-    <div class="spread">
-      <div class="main">
-        {project.secondaryParts.length > 0 && (
-          <section class="doc-section" id="parts">
-            <h2>Parts and files</h2>
-            <ul class="file-rows">
-              <li>
-                <span class="f-name">{project.primary.label}</span>
-                {project.primary.stats && (
-                  <span class="f-stats">
-                    {project.primary.stats.bbox}, {project.primary.stats.volume}
-                    {project.primary.stats.watertight ? "" : ", not watertight"}
-                  </span>
-                )}
-                <span class="f-actions">
-                  {project.primary.downloads.primary && (
-                    <a href={downloadUrl(project.name, project.primary.downloads.primary)} download>
-                      {project.primary.downloads.primary.label} ({project.primary.downloads.primary.size})
-                    </a>
-                  )}
-                  {project.primary.downloads.secondary.map((s) => (
-                    <a href={downloadUrl(project.name, s)} download>
-                      {s.label} ({s.size})
-                    </a>
-                  ))}
-                  <button
-                    type="button"
-                    class="text-btn view-3d-btn"
-                    data-js
-                    data-view-3d="plate"
-                    data-stl={projectAsset(project.name, project.primary.stl)}
-                    data-model={projectAsset(project.name, project.primary.model ?? project.primary.stl)}
-                    data-max-bed={project.primary.maxBed?.join(",") ?? ""}
-                    data-label={project.primary.label}
-                  >
-                    <Icon name="cube" />
-                    <span>View in 3D</span>
-                  </button>
-                </span>
-              </li>
-              {project.secondaryParts.map((part) => (
-                <li>
-                  <span class="f-name">{formatPartLabel(part.label)}</span>
-                  {part.stats && (
-                    <span class="f-stats">
-                      {part.stats.bbox}, {part.stats.volume}
-                      {part.stats.watertight ? "" : ", not watertight"}
-                    </span>
-                  )}
-                  <span class="f-actions">
-                    {part.downloads.primary && (
-                      <a href={downloadUrl(project.name, part.downloads.primary)} download>
-                        {part.downloads.primary.label} ({part.downloads.primary.size})
-                      </a>
-                    )}
-                    {part.downloads.secondary.map((s) => (
-                      <a href={downloadUrl(project.name, s)} download>
-                        {s.label} ({s.size})
-                      </a>
-                    ))}
-                    <button
-                      type="button"
-                      class="text-btn view-3d-btn"
-                      data-js
-                      data-view-3d={`part-${part.label}`}
-                      data-stl={projectAsset(project.name, part.stl)}
-                      data-model={projectAsset(project.name, part.model ?? part.stl)}
-                      data-max-bed={part.maxBed?.join(",") ?? ""}
-                      data-label={formatPartLabel(part.label)}
-                    >
-                      <Icon name="cube" />
-                      <span>View in 3D</span>
-                    </button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+      {project.secondaryParts.length > 0 && (
+        <section class="fp-section" id="parts" aria-labelledby="parts-title">
+          <div class="fp-section-head">
+            <h2 class="fp-section-title" id="parts-title">
+              Parts and files
+            </h2>
+          </div>
+          <ul role="list" class="fp-item-list">
+            {parts.map((part) => (
+              <PartFile project={project.name} part={part} />
+            ))}
+          </ul>
+        </section>
+      )}
 
-        {(Object.keys(project.print).length > 0 || project.bom.length > 0) && (
-          <section class="doc-section" id="print">
-            <h2>Print and hardware</h2>
-            {(project.print.orientation || project.print.notes) && (
-              <div class="prose">
-                {project.print.orientation && (
-                  <p>
-                    <strong>Orientation:</strong> {project.print.orientation}
-                  </p>
-                )}
-                {project.print.notes && <p>{project.print.notes}</p>}
-              </div>
-            )}
-            {project.bom.length > 0 && (
-              <>
-                <h3>Hardware</h3>
-                <div class="table">
-                  <table class="spec-table">
-                    <thead>
-                      <tr>
-                        <th>Qty</th>
-                        <th>Item</th>
-                        <th>Notes</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {project.bom.map((item) => (
-                        <tr>
-                          <td class="qty">{item.qty ?? 1}×</td>
-                          <td>
-                            {item.link ? (
-                              <a class="lnk out" href={item.link}>
-                                {item.name}
-                              </a>
-                            ) : (
-                              item.name
-                            )}
-                          </td>
-                          <td class="comment">{item.spec ?? ""}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-          </section>
-        )}
-
-        {readmeHtml && (
-          <section class="doc-section" id="notes">
-            <h2>Notes</h2>
-            <div class="prose" set:html={readmeHtml} />
-          </section>
-        )}
-
-        {project.params.length > 0 && (
-          <section class="doc-section" id="parameters">
-            <h2>Parameters</h2>
-            <p class="note-line">
-              Change these at the top of{" "}
-              {repo ? (
-                <a
-                  class="lnk out"
-                  href={`https://github.com/${repo}/blob/main/projects/${project.name}/${project.name}.scad`}
-                >
-                  <code>{project.name}.scad</code>
-                </a>
-              ) : (
-                <code>{project.name}.scad</code>
-              )}{" "}
-              and re-export to adjust the part. It needs{" "}
-              <a class="lnk out" href="https://github.com/BelfrySCAD/BOSL2">
-                BOSL2
-              </a>{" "}
-              {usesRepoLib && (
-                <>
-                  and this repo's{" "}
-                  {repo ? (
-                    <a class="lnk out" href={`https://github.com/${repo}/tree/main/lib`}>
-                      <code>lib/</code>
-                    </a>
-                  ) : (
-                    <code>lib/</code>
-                  )}{" "}
-                </>
+      {(Object.keys(print).length > 0 || project.bom.length > 0) && (
+        <section class="fp-section" id="print" aria-labelledby="print-title">
+          <div class="fp-section-head">
+            <h2 class="fp-section-title" id="print-title">
+              Print and hardware
+            </h2>
+          </div>
+          {(print.orientation || print.notes) && (
+            <div class="fp-prose">
+              {print.orientation && (
+                <p>
+                  <strong>Orientation:</strong> {print.orientation}
+                </p>
               )}
-              on <code>OPENSCADPATH</code>, which <code>nix develop</code> in a clone sets up.
-            </p>
-            <div class="table">
-              <table class="spec-table">
+              {print.notes && <p>{print.notes}</p>}
+            </div>
+          )}
+          {project.bom.length > 0 && (
+            <div class="fp-table" role="group" tabindex="0" aria-labelledby="hardware-caption">
+              <table>
+                <caption id="hardware-caption">Hardware</caption>
                 <thead>
                   <tr>
-                    <th>Name</th>
-                    <th>Default</th>
-                    <th>Notes</th>
+                    <th scope="col">Item</th>
+                    <th scope="col" data-align="end">
+                      Number
+                    </th>
+                    <th scope="col">Notes</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {project.params.map((prm, i) => (
-                    <>
-                      {prm.group && (i === 0 || prm.group !== project.params[i - 1]?.group) && (
-                        <tr class="param-group">
-                          <td colspan="3">{prm.group}</td>
-                        </tr>
-                      )}
-                      <tr>
-                        <td>
-                          <code>{prm.name}</code>
-                        </td>
-                        <td class="val">{prm.value}</td>
-                        <td class="comment">{prm.comment}</td>
-                      </tr>
-                    </>
+                  {project.bom.map((item) => (
+                    <tr>
+                      <th scope="row">
+                        {item.link ? (
+                          <a href={item.link} rel="external">
+                            {item.name}
+                          </a>
+                        ) : (
+                          item.name
+                        )}
+                      </th>
+                      <td data-align="end">{item.qty ?? 1}</td>
+                      <td>{item.spec ?? ""}</td>
+                    </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </section>
-        )}
+          )}
+        </section>
+      )}
 
-        <SourceCode name={project.name} code={scadCode} lines={project.scadLines} />
+      {readmeHtml && (
+        <section class="fp-section" id="notes" aria-labelledby="notes-title">
+          <div class="fp-section-head">
+            <h2 class="fp-section-title" id="notes-title">
+              Notes
+            </h2>
+          </div>
+          <div class="fp-prose" set:html={readmeHtml} />
+        </section>
+      )}
 
-        {project.links.length > 0 && (
-          <section class="doc-section" id="links">
-            <h2>Links</h2>
-            <ul class="link-list">
-              {project.links.map((l) => (
-                <li>
-                  <a class="out" href={l.url}>
-                    {l.label}
+      {groups.length > 0 && (
+        <section class="fp-section" id="parameters" aria-labelledby="parameters-title">
+          <div class="fp-section-head">
+            <h2 class="fp-section-title" id="parameters-title">
+              Parameters
+            </h2>
+          </div>
+          <p>
+            Change these at the top of{" "}
+            {sourceUrl ? (
+              <a href={sourceUrl}>
+                <code>{project.name}.scad</code>
+              </a>
+            ) : (
+              <code>{project.name}.scad</code>
+            )}{" "}
+            and export it again. It needs <a href="https://github.com/BelfrySCAD/BOSL2">BOSL2</a>{" "}
+            {usesRepoLib && (
+              <>
+                and this repo's{" "}
+                {repo ? (
+                  <a href={`https://github.com/${repo}/tree/main/lib`}>
+                    <code>lib/</code>
                   </a>
-                </li>
+                ) : (
+                  <code>lib/</code>
+                )}{" "}
+              </>
+            )}
+            on <code>OPENSCADPATH</code>, which <code>nix develop</code> in a clone sets up.
+          </p>
+          <div class="fp-table parameters" role="group" tabindex="0" aria-labelledby="parameters-title">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Default</th>
+                  <th scope="col">Notes</th>
+                </tr>
+              </thead>
+              {groups.map((group) => (
+                <tbody>
+                  {group.name && (
+                    <tr>
+                      <th scope="rowgroup" colspan="3">
+                        {group.name}
+                      </th>
+                    </tr>
+                  )}
+                  {group.params.map((param) => (
+                    <tr>
+                      <th scope="row">
+                        <code>{param.name}</code>
+                      </th>
+                      <td>
+                        <code>{param.value}</code>
+                      </td>
+                      <td>{param.comment}</td>
+                    </tr>
+                  ))}
+                </tbody>
               ))}
-            </ul>
-          </section>
-        )}
-      </div>
+            </table>
+          </div>
+        </section>
+      )}
 
-      <aside class="rail" aria-label="About this part">
-        <dl class="facts">
-          {project.facts.dimensions && (
-            <>
-              <dt>{project.primary.bodies > 1 ? "Combined file" : "Dimensions"}</dt>
-              <dd class="mono">{project.facts.dimensions}</dd>
-            </>
-          )}
-          {project.facts.volume && (
-            <>
-              <dt>Volume</dt>
-              <dd class="mono">{project.facts.volume}</dd>
-            </>
-          )}
-          {project.facts.est_mass && (
-            <>
-              <dt>Est. mass</dt>
-              <dd class="mono" title="100% solid volume estimate; actual print weight depends on walls and infill">
-                {project.facts.est_mass} <span class="mass-note">solid {project.facts.est_mass_material ?? ""}</span>
-              </dd>
-            </>
-          )}
-          {project.facts.watertight === "no" && (
-            <>
-              <dt>Mesh</dt>
-              <dd class="bad">not watertight</dd>
-            </>
-          )}
-          {project.facts.material && (
-            <>
-              <dt>Material</dt>
-              <dd>{project.facts.material}</dd>
-            </>
-          )}
-          <dt>Supports</dt>
-          <dd class={project.facts.supports ? "warn" : undefined}>
-            {project.facts.supports === null ? "—" : project.facts.supports ? "needed" : "none"}
-          </dd>
-          {project.facts.layer_height_mm && (
-            <>
-              <dt>Layer height</dt>
-              <dd class="mono">{project.facts.layer_height_mm} mm</dd>
-            </>
-          )}
-          {project.facts.walls && (
-            <>
-              <dt>Walls</dt>
-              <dd class="mono">{project.facts.walls}</dd>
-            </>
-          )}
-          {project.facts.infill && (
-            <>
-              <dt>Infill</dt>
-              <dd class="mono">{project.facts.infill}</dd>
-            </>
-          )}
-          <dt>Status</dt>
-          <dd class={project.facts.printed ? "ok" : "warn"}>
-            {project.facts.printed ? "test-printed" : "not yet printed"}
-          </dd>
-          {project.tags.length > 0 && (
-            <>
-              <dt>Tags</dt>
-              <dd class="tag-links">
-                {project.tags.map((t, i) => (
-                  <>
-                    <a href={`${href()}?q=${encodeURIComponent(t)}`}>{t}</a>
-                    {i < project.tags.length - 1 ? ", " : ""}
-                  </>
-                ))}
-              </dd>
-            </>
-          )}
-          {repo && (
-            <>
-              <dt>Source</dt>
-              <dd>
-                <a class="out" href={`https://github.com/${repo}/tree/main/projects/${project.name}`}>
-                  <code>projects/{project.name}/</code>
+      <SourceCode name={project.name} code={scadCode} lines={project.scadLines} />
+
+      {project.links.length > 0 && (
+        <section class="fp-section" id="links" aria-labelledby="links-title">
+          <div class="fp-section-head">
+            <h2 class="fp-section-title" id="links-title">
+              Links
+            </h2>
+          </div>
+          <ul role="list" class="fp-list">
+            {project.links.map((l) => (
+              <li class="fp-list-row">
+                <a class="fp-list-name" href={l.url} rel="external">
+                  {l.label}
                 </a>
-              </dd>
-            </>
-          )}
-        </dl>
-
-        {project.toc.length >= 2 && (
-          <nav class="toc" aria-label={`Contents of ${project.title}`}>
-            <p class="sc">Contents</p>
-            <ul>
-              {project.toc.map((item) => (
-                <li>
-                  <a href={`#${item.id}`}>{item.label}</a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
-      </aside>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
 
+    <aside class="fp-page-rail" aria-label="About this part">
+      <dl class="fp-facts">
+        {facts.dimensions && (
+          <div>
+            <dt>{project.primary.bodies > 1 ? "Combined file" : "Dimensions"}</dt>
+            <dd data-mono>{facts.dimensions}</dd>
+          </div>
+        )}
+        {facts.volume && (
+          <div>
+            <dt>Volume</dt>
+            <dd data-mono>{facts.volume}</dd>
+          </div>
+        )}
+        {facts.est_mass && (
+          <div>
+            <dt>Mass if solid</dt>
+            <dd>
+              {facts.est_mass} in {facts.est_mass_material}
+            </dd>
+          </div>
+        )}
+        {facts.watertight === "no" && (
+          <div>
+            <dt>Mesh</dt>
+            <dd>
+              <span class="fp-state" data-state="failed">
+                Not watertight
+              </span>
+            </dd>
+          </div>
+        )}
+        {material && (
+          <div>
+            <dt>Material</dt>
+            <dd>{material}</dd>
+          </div>
+        )}
+        {settings && (
+          <div>
+            <dt>Settings</dt>
+            <dd>{settings}</dd>
+          </div>
+        )}
+        {project.tags.length > 0 && (
+          <div>
+            <dt>Tags</dt>
+            <dd class="tags">
+              {project.tags.map((t) => (
+                <a href={`${href()}?q=${encodeURIComponent(t)}`}>{t}</a>
+              ))}
+            </dd>
+          </div>
+        )}
+        {repo && (
+          <div>
+            <dt>Folder</dt>
+            <dd>
+              <a href={`https://github.com/${repo}/tree/main/projects/${project.name}`}>
+                <code>projects/{project.name}/</code>
+              </a>
+            </dd>
+          </div>
+        )}
+      </dl>
+
+      {project.toc.length >= 3 && (
+        <nav class="fp-contents" aria-label="On this page" data-fp-contents>
+          <p class="fp-contents-title" aria-hidden="true">
+            On this page
+          </p>
+          <ul role="list">
+            {project.toc.map((item) => (
+              <li>
+                <a class="fp-contents-link" href={`#${item.id}`}>
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+    </aside>
+
     <Pager
-      all={{ href: href(), name: "All parts" }}
       prev={prev ? { href: projectHref(prev.name), name: prev.title } : undefined}
       next={next ? { href: projectHref(next.name), name: next.title } : undefined}
     />
-  </article>
+  </main>
 </Base>
 
 <style>
-  .project-head {
-    margin-bottom: calc(4 * var(--u));
-  }
-
-  .status-line {
-    margin-top: calc(1.5 * var(--u));
-    font-family: var(--mono);
-    font-size: var(--fs-sm);
-    line-height: calc(3 * var(--u));
-    color: var(--text-3);
-  }
-
-  .st-ok {
-    color: var(--green);
-  }
-
-  .st-wip {
-    color: var(--text-2);
-  }
-
-  .st-warn {
-    color: var(--yellow);
-  }
-
-  .mass-note {
-    font-family: var(--serif);
-    font-size: var(--fs-sm);
-    color: var(--text-3);
-  }
-
-  .quick-dl {
+  .tags {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--u) calc(3 * var(--u));
-    max-width: 46rem;
-    margin-top: calc(2.5 * var(--u));
-    padding-top: calc(2 * var(--u));
-    background: linear-gradient(var(--rule), var(--rule)) top / 100% 1px no-repeat;
+    column-gap: var(--fp-space-3);
   }
-
-  .dl-primary {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45em;
-    font-size: var(--fs-h3);
-    line-height: var(--l);
-    text-decoration: none;
+  .parameters {
+    --fp-table-min: 36rem;
   }
-
-  .dl-primary :global(.dl-icon) {
-    width: 0.9em;
-    height: 0.9em;
-    color: var(--accent);
-    vertical-align: 0;
-  }
-
-  .dl-primary .k {
-    color: var(--white);
-    font-weight: 600;
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.25em;
-    text-decoration-color: var(--accent);
-  }
-
-  .dl-primary:hover .k {
-    text-decoration-color: var(--accent-hi);
-  }
-
-  .dl-primary:hover :global(.dl-icon) {
-    color: var(--accent-hi);
-  }
-
-  .view-3d-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-  }
-
-  .dl-primary .dl-meta {
-    font-size: var(--fs-sm);
-    color: var(--text-2);
-    margin-left: 0.15em;
-  }
-
-  .dl-alt {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 calc(1.25 * var(--u));
-    font-size: var(--fs-ui);
-    line-height: var(--l);
-    color: var(--text-2);
-  }
-
-  .dl-secondary {
-    text-decoration: none;
-  }
-
-  .dl-secondary .k {
-    color: var(--text-2);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
-    text-decoration-color: var(--link-line);
-  }
-
-  .dl-secondary:hover .k {
-    color: var(--white);
-    text-decoration-color: currentColor;
-  }
-
-  .dl-secondary .dl-meta {
-    font-size: var(--fs-sm);
-    color: var(--text-3);
-  }
-
-  .dl-alt .sep {
-    color: var(--text-3);
-  }
-
-  .file-rows > li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: calc(0.5 * var(--u)) calc(3 * var(--u));
-    padding: calc(1.5 * var(--u)) 0;
-    align-items: baseline;
-    background: linear-gradient(var(--rule), var(--rule)) bottom / 100% 1px no-repeat;
-  }
-
-  .file-rows > li:first-child {
-    background:
-      linear-gradient(var(--rule), var(--rule)) top / 100% 1px no-repeat,
-      linear-gradient(var(--rule), var(--rule)) bottom / 100% 1px no-repeat;
-  }
-
-  .file-rows .f-name {
-    font-weight: 600;
-    color: var(--white);
-    font-size: var(--fs-ui);
-    line-height: calc(3 * var(--u));
-  }
-
-  .file-rows .f-stats {
-    grid-column: 1;
-    font-family: var(--mono);
-    font-size: var(--fs-xs);
-    line-height: calc(2.5 * var(--u));
-    color: var(--text-3);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .file-rows .f-actions {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    display: inline-flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: baseline;
-    gap: var(--u) calc(2 * var(--u));
-    font-family: var(--mono);
-    font-size: var(--fs-sm);
-    line-height: calc(3 * var(--u));
-  }
-
-  .link-list li {
-    padding: var(--u) 0;
-    background: linear-gradient(var(--rule), var(--rule)) bottom / 100% 1px no-repeat;
-    font-size: var(--fs-ui);
-    line-height: calc(3 * var(--u));
-  }
-
-  .link-list li:first-child {
-    background:
-      linear-gradient(var(--rule), var(--rule)) top / 100% 1px no-repeat,
-      linear-gradient(var(--rule), var(--rule)) bottom / 100% 1px no-repeat;
-  }
-
-  .toc {
-    display: none;
-  }
-
-  @media (min-width: 76rem) {
-    .toc {
-      display: block;
-    }
-  }
-
-  .toc .sc {
-    display: block;
-    padding-bottom: var(--u);
-  }
-
-  .toc a {
-    position: relative;
-    display: block;
-    font-size: var(--fs-sm);
-    line-height: calc(3 * var(--u));
-    color: var(--text-2);
-  }
-
-  .toc a:hover,
-  .toc a[aria-current="location"] {
-    color: var(--white);
-  }
-
-  .toc a[aria-current="location"]::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 calc(-1.5 * var(--u));
-    width: 2px;
-    background: var(--accent);
-  }
-
-  @media (max-width: 40rem) {
-    .file-rows > li {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .file-rows .f-actions {
-      grid-column: 1;
-      grid-row: auto;
-      justify-content: flex-start;
-      margin-top: calc(0.5 * var(--u));
-    }
-  }
-
-  @media (forced-colors: active) {
-    .file-rows > li,
-    .link-list li {
-      border-bottom: 1px solid CanvasText;
+  /* Where the rail goes below the page, a list of what is above it is of no use. */
+  @container (max-width: 71.99rem) {
+    .fp-contents {
+      display: none;
     }
   }
 </style>

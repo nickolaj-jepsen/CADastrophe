@@ -1,11 +1,10 @@
 /**
- * Markdown rendering for project READMEs (GFM, fireproof Shiki theme, scrollable
- * table wrappers, GitHub link rewriting for sibling docs) and Shiki OpenSCAD
- * highlighting for the Source code appendix.
+ * Markdown rendering for project READMEs (GFM, Shiki, scrollable tables, GitHub link
+ * rewriting for sibling docs) and OpenSCAD highlighting for the source of a part.
  */
 import { unified } from "@astrojs/markdown-remark";
 import { createHighlighter } from "shiki";
-import { fireproof } from "./fireproof.ts";
+import { fireproof, listing } from "@fireproofed/design/shiki";
 
 type HastNode = {
   type: string;
@@ -28,21 +27,19 @@ function rehypeProjectReadme(options: { name: string; repo: string | null }) {
         const target = props.href;
         if (/^[A-Za-z0-9._/-]+\.md$/.test(target)) {
           props.href = `https://github.com/${options.repo}/blob/main/projects/${options.name}/${target}`;
-          props.className = [...([props.className ?? []].flat() as string[]), "out"];
         } else if (target === "docs/" || target === "docs") {
           props.href = `https://github.com/${options.repo}/tree/main/projects/${options.name}/docs`;
-          props.className = [...([props.className ?? []].flat() as string[]), "out"];
         }
       }
       if (node.tagName === "pre") {
         props.tabIndex = 0;
-        props.role = "region";
-        props.ariaLabel = "code listing";
+        props.role = "group";
+        props.ariaLabel = "Code";
       }
       if (node.tagName === "table") {
         const table = { ...node };
         node.tagName = "div";
-        node.properties = { className: ["table"], tabIndex: 0, role: "region", ariaLabel: "table" };
+        node.properties = { className: ["fp-table"], tabIndex: 0, role: "group", ariaLabel: "Table" };
         node.children = [table];
         for (const kid of table.children ?? []) walk(kid);
         return;
@@ -70,20 +67,13 @@ export async function renderReadme(raw: string, name: string, repo: string | nul
 
 let scadHighlighter: ReturnType<typeof createHighlighter> | undefined;
 
-export async function highlightScad(code: string, name: string): Promise<string> {
+/** The `<pre>` of a listing, for inside the code component of the design system. */
+export async function highlightScad(code: string, file: string): Promise<string> {
   scadHighlighter ??= createHighlighter({ themes: [fireproof], langs: ["openscad"] });
-  const h = await scadHighlighter;
-  return h.codeToHtml(code.replace(/\n$/, ""), {
+  const highlighter = await scadHighlighter;
+  return highlighter.codeToHtml(code.replace(/\n$/, ""), {
     lang: "openscad",
     theme: "fireproof",
-    transformers: [
-      {
-        pre(node) {
-          node.properties.tabindex = "0";
-          node.properties.role = "region";
-          node.properties["aria-label"] = `${name}.scad source code`;
-        },
-      },
-    ],
+    transformers: [listing(file)],
   });
 }
