@@ -2,8 +2,7 @@
 
 The glued version is ported from a Claude 3D Builds design ("Magnet puck bag
 holder"); the slot and the press pad were made here. All units millimetres.
-Status: **modelled and geometry-verified; an earlier glued puck was printed, this
-shape was not**.
+Status: **both versions printed and working; the loads below are still estimates**.
 
 ## Frames
 

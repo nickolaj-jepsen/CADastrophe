@@ -4,7 +4,7 @@
 title = "Magnet puck"
 description = "A puck with two slide-in ring magnets that hooks into a perforated steel panel and pinches one 50–80 l bag to it."
 status = "wip"
-printed = false
+printed = true
 tags = ["storage", "bags", "perforated-panel", "magnet"]
 
 [print]

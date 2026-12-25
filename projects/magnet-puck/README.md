@@ -72,10 +72,8 @@ to 61°, but it is only 7 mm wide, and a little droop there does no harm.
 The slot's roof is an 18 mm bridge, two layers thick. A slicer may suggest supports
 for it. Leave them off, because they would be stuck inside the slot.
 
-A first glued puck without the press pad was printed and fitted the panel, but its
-pocket was too tight for the magnets and its lip was too hard to lift in gloves.
-The current shape has not been printed yet. Print one, slide its magnets in, and
-yank a real bag from it before printing the rest. Pull one outward too, since
-that is the weak direction.
+Both versions have been printed and work well. For another panel or other magnets,
+print one first, slide its magnets in, and yank a real bag from it before printing
+the rest. Pull one outward too, since that is the weak direction.
 
 For the origin, checks, and load estimates, see [SPEC.md](SPEC.md).
