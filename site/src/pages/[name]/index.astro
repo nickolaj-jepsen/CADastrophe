@@ -35,6 +35,7 @@ const { project, prev, next } = Astro.props;
 const { repo } = loadManifest();
 const readmeHtml = project.hasReadme ? await renderReadme(readProjectReadme(project.name), project.name, repo) : "";
 const scadCode = readProjectScad(project.name);
+const usesRepoLib = scadCode.includes("<cadastrophe/");
 const dl = project.primary.downloads;
 const primaryDl = dl.primary ?? dl.secondary[0] ?? null;
 const altDownloads = dl.primary ? dl.secondary : dl.secondary.slice(1);
@@ -284,15 +285,19 @@ const formatPartLabel = (label: string) => {
               <a class="lnk out" href="https://github.com/BelfrySCAD/BOSL2">
                 BOSL2
               </a>{" "}
-              and this repo's{" "}
-              {repo ? (
-                <a class="lnk out" href={`https://github.com/${repo}/tree/main/lib`}>
-                  <code>lib/</code>
-                </a>
-              ) : (
-                <code>lib/</code>
-              )}{" "}
-              on <code>OPENSCADPATH</code>; <code>nix develop</code> in a clone sets up both.
+              {usesRepoLib && (
+                <>
+                  and this repo's{" "}
+                  {repo ? (
+                    <a class="lnk out" href={`https://github.com/${repo}/tree/main/lib`}>
+                      <code>lib/</code>
+                    </a>
+                  ) : (
+                    <code>lib/</code>
+                  )}{" "}
+                </>
+              )}
+              on <code>OPENSCADPATH</code>, which <code>nix develop</code> in a clone sets up.
             </p>
             <div class="table">
               <table class="spec-table">
