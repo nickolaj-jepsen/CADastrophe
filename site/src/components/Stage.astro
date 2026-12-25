@@ -152,7 +152,7 @@ const stageRules = [
         st.images.length > 1 && (
           <div class="stage-thumbs" role="radiogroup" aria-label={`${st.label} views`} data-stage-id={st.id}>
             {st.images.map((img, ii) => (
-              <label>
+              <label class="fp-gallery-thumb">
                 <input
                   type="radio"
                   name={`view-${st.id}`}
@@ -161,7 +161,7 @@ const stageRules = [
                   checked={ii === 0}
                 />
                 <img src={projectAsset(project.name, img.thumb ?? img.src)} alt="" loading="lazy" decoding="async" />
-                <span class="v-name">{img.view}</span>
+                <span>{img.view}</span>
               </label>
             ))}
           </div>
@@ -278,55 +278,5 @@ const stageRules = [
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--fp-space-3);
-  }
-  .stage-thumbs label {
-    position: relative;
-    border: var(--fp-hair) solid var(--fp-rule);
-    font-family: var(--fp-mono);
-    font-size: var(--fp-size-label);
-    line-height: var(--fp-line-label);
-    cursor: pointer;
-
-    &:hover {
-      color: var(--fp-text-strong);
-    }
-    &:has(:checked) {
-      color: var(--fp-text-strong);
-
-      &::after {
-        content: "";
-        position: absolute;
-        inset-inline: 0;
-        inset-block-end: 0;
-        height: var(--fp-mark);
-        background: var(--fp-accent-ink);
-
-        @media (forced-colors: active) {
-          background: Highlight;
-        }
-      }
-    }
-    &:has(:focus-visible) {
-      outline: var(--fp-mark) solid var(--fp-focus);
-      outline-offset: var(--fp-mark);
-    }
-    & input {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0;
-      cursor: inherit;
-    }
-    & img {
-      width: 100%;
-      aspect-ratio: 1;
-      object-fit: contain;
-    }
-    & .v-name {
-      display: block;
-      padding: var(--fp-space-1) var(--fp-space-2);
-      border-block-start: var(--fp-hair) solid var(--fp-rule);
-    }
   }
 </style>

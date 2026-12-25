@@ -309,7 +309,7 @@ packages:
     resolution: {integrity: sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==}
 
   '@fireproofed/design@file:vendor/fireproofed-design-0.1.0.tgz':
-    resolution: {integrity: sha512-Sd9PmOzu/CkHCfiCwxEFo1j3LlrujmzO7ra7RZmznlssakwavFYQy065+uQff7L7DrppUV6Qyyk7J1IlrxBwVg==, tarball: file:vendor/fireproofed-design-0.1.0.tgz}
+    resolution: {integrity: sha512-LBTOi+2WJXrHE1Aixx53EIH4fu20lcmo03YVHzKu7bEVzK8mRq4fzKiRE2hU7RM6oD1g5sIFkPJE7G21Z86/Aw==, tarball: file:vendor/fireproofed-design-0.1.0.tgz}
     version: 0.1.0
     engines: {node: '>=24'}
     peerDependencies:

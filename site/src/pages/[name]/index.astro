@@ -90,7 +90,7 @@ const groups = project.params.reduce<{ name: string | null; params: Project["par
               Download {project.primary.bodies > 1 ? "all parts, " : ""}
               {primaryDl.label}
             </span>
-            <span class="fp-action-note">{primaryDl.size}</span>
+            <span class="fp-action-hint">{primaryDl.size}</span>
           </a>
           {altDownloads.map((s) => (
             <a class="fp-button" data-variant="underline" href={downloadUrl(project.name, s)} download>

@@ -10,7 +10,7 @@ interface Props {
 
 const { name, code, lines } = Astro.props;
 const file = `${name}.scad`;
-const highlighted = await highlightScad(code, file);
+const highlighted = highlightScad(code, file);
 ---
 
 <section class="fp-section" id="source" aria-labelledby="source-title">
