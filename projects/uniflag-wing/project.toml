@@ -1,0 +1,84 @@
+# Metadata for the gallery site and release pipeline. `scad validate uniflag-wing`.
+
+[project]
+title = "Cosmic Unicorn wing mount"
+description = "Holds a Pimoroni Cosmic Unicorn on an 8040 upright, angled 25°, with open buttons and the USB cable hidden behind."
+status = "wip"
+tags = ["sim-racing", "8040-profile", "led-matrix", "cosmic-unicorn", "mount"]
+
+[[parts]]
+name = "front"
+defines = ['part="front"']
+expect_bodies = 1
+expect_z0 = true
+max_bed = [256, 256, 256]
+
+[[parts]]
+name = "arm"
+defines = ['part="arm"']
+expect_bodies = 1
+expect_z0 = true
+max_bed = [256, 256, 256]
+
+# Print this first: it is the joint, the lower spring and its stops only.
+[[parts]]
+name = "fit-test"
+defines = ['part="fit-test"']
+expect_bodies = 2
+expect_z0 = true
+max_bed = [256, 256, 256]
+
+# Render-only: the mount on the rail with a lit board and its cable.
+[[parts]]
+name = "assembly"
+defines = ['part="assembly"']
+render_only = true
+
+[[checks]]
+name = "plate"
+expect_bodies = 2
+expect_z0 = true
+
+[[checks]]
+name = "collide"
+defines = ['part="collide"']
+expect_empty = true
+
+[[sweeps]]
+name = "yaw"
+var = "yaw"
+values = [25, 28, 30]
+defines = ['part="collide"']
+expect_empty = true
+
+[print]
+material = "PETG"
+layer_height_mm = 0.2
+infill = "Front 25%, arm 100%"
+walls = 5
+supports = false
+orientation = "As exported: the front lies face down, the arm stands on its flat brace, turned to leave room for a brim."
+notes = "Print the fit test first. Use a 5 mm brim on the arm. No supports are needed."
+
+[[bom]]
+name = "M8×14 socket head bolt, washer, and 8040 T-nut"
+qty = 3
+spec = "Arm to rail: two in the rear slot, one in the front slot"
+
+[[bom]]
+name = "M5×14 socket head bolt and hex nut"
+qty = 2
+spec = "Front to arm, with the nuts in slots in the front"
+
+[[bom]]
+name = "Cable tie, up to 4 mm wide"
+qty = 1
+spec = "Strain relief for the USB cable"
+
+[[links]]
+label = "uniflag firmware"
+url = "https://github.com/nickolaj-jepsen/uniflag"
+
+[[links]]
+label = "Pimoroni Cosmic Unicorn"
+url = "https://shop.pimoroni.com/products/cosmic-unicorn"
