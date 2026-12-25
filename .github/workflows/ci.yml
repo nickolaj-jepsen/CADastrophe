@@ -1,5 +1,5 @@
-# PR / branch gate: every project must build and pass the geometry checks
-# (watertight + winding-consistent), and every project.toml must validate.
+# PR / branch gate: build all projects, run geometry/lint/format/test checks,
+# and smoke-test the Astro gallery site build against the real Nix artifacts.
 name: CI
 
 on:
@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   check:
@@ -18,22 +19,36 @@ jobs:
       - uses: cachix/install-nix-action@v27
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build all projects + geometry gate
-        run: nix flake check -L
-      - name: Validate project metadata
-        run: nix run . -- validate --all
+      - uses: DeterminateSystems/magic-nix-cache-action@main
 
-  site:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: cachix/install-nix-action@v27
+      - name: Run Nix flake checks (geometry, tests, ruff, nixfmt, README index)
+        run: nix flake check -L
+
+      - name: Build all release artifacts
+        run: nix build -L
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
         with:
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ runner.os }}-${{ hashFiles('site/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+
       - name: Install gallery site dependencies
         run: nix develop --command pnpm --dir site install --frozen-lockfile
+
       - name: Check gallery site types, lint, and formatting
         run: |
           nix develop --command pnpm --dir site run check
           nix develop --command pnpm --dir site run lint
           nix develop --command pnpm --dir site run fmt:check
+
+      - name: Smoke-test gallery site build (manifest + Astro static generation)
+        run: |
+          nix develop --command python3 scripts/site_assets.py \
+            --root . \
+            --manifest site/.generated/manifest.json \
+            --artifacts result \
+            --skip-render \
+            --placeholder-images
+          nix develop --command pnpm --dir site run build
