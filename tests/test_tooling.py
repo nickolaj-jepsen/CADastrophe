@@ -532,6 +532,7 @@ class TestScadCliEndToEnd(unittest.TestCase):
 
         r_chk = self._scad("check", "fixture")
         self.assertEqual(r_chk.returncode, 0, r_chk.stderr + r_chk.stdout)
+        self.assertIn("part:asm (view only, compiles)", r_chk.stdout)
 
         subprocess.run(["git", "init"], cwd=str(self.ws), check=True, stdout=subprocess.DEVNULL)
         subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(self.ws), check=True)

@@ -100,4 +100,4 @@ diff()
 
 ## Project README, metadata & gallery
 
-Keep `projects/<name>/README.md` short (purpose, key parameters, print notes). Put structured metadata (`status`, `printed`, `print`, `bom`, `links`, `[[parts]]`, `[[checks]]`, `[[sweeps]]`) in `projects/<name>/project.toml`. Mark assembled context shots with `render_only = true` so they render on the gallery site without generating STL/3MF or hitting the geometry gate. Set `printed = true` only after a real test print of the committed geometry. Preview with `scad site --serve`.
+Keep `projects/<name>/README.md` short (purpose, key parameters, print notes). Put structured metadata (`status`, `printed`, `print`, `bom`, `links`, `[[parts]]`, `[[checks]]`, `[[sweeps]]`) in `projects/<name>/project.toml`. Mark assembled context shots with `render_only = true` so they show on the gallery site, as pictures and in 3D with their `color()`s, without becoming a download or hitting the geometry gate. Set `printed = true` only after a real test print of the committed geometry. Preview with `scad site --serve`.

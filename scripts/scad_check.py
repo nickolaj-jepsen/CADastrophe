@@ -73,8 +73,6 @@ def _build_cases(name, meta, prebuilt_dir, include_sweeps):
         })
 
     for part in meta.get("parts", []):
-        if part.get("render_only"):
-            continue
         prebuilt = (prebuilt_dir / f"{name}-{part['name']}.stl") if prebuilt_dir else None
         cases.append({
             "label": f"part:{part['name']}",
@@ -180,6 +178,10 @@ def _run_case(case, scad_path, tmp_dir, default_bed, material, allow_warnings):
                     "reused": False,
                     "failures": errs or [f"openscad failed (rc={proc.returncode})"],
                 }
+
+        # A gallery view only has to compile: a warning in it would stop `scad site`.
+        if spec.get("render_only"):
+            return {"label": label, "ok": True, "empty": False, "view": True, "reused": False, "failures": []}
 
         bed_mm = spec.get("max_bed") or default_bed
         if bed_mm is not None:
@@ -323,6 +325,8 @@ def run_project_checks(
             if r["ok"]:
                 if r.get("empty"):
                     print(f"  PASS  {r['label']} (empty as expected)")
+                elif r.get("view"):
+                    print(f"  PASS  {r['label']} (view only, compiles)")
                 else:
                     b = r["bbox_mm"]
                     tag = " [prebuilt]" if r.get("reused") else ""

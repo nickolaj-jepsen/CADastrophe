@@ -555,8 +555,8 @@ expect_z0 = true
 # expect_bodies = 1
 # expect_z0 = true
 
-# render_only = true marks a view, not a printable body: the gallery renders
-# its PNGs (e.g. an assembled view) but builds no STL/3MF and skips the gate.
+# render_only = true marks a view, not a printable body: the gallery shows
+# it as pictures and in 3D with its color()s. Never a download, never measured.
 # [[parts]]
 # name = "assembly"
 # defines = ['part="assembly"']
