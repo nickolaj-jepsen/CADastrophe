@@ -228,7 +228,14 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
     clipRange.min = String(rangeInfo.min);
     clipRange.max = String(rangeInfo.max);
     clipRange.value = String(rangeInfo.value);
-    clipValue.textContent = `${activeClipAxis.toUpperCase()} ${rangeInfo.value.toFixed(1)} mm`;
+    sayClip(rangeInfo.value);
+  }
+
+  /** Where the section is, for the eye and for a screen reader. */
+  function sayClip(value: number) {
+    const words = `${activeClipAxis.toUpperCase()} ${value.toFixed(1)} mm`;
+    if (clipValue) clipValue.textContent = words;
+    clipRange?.setAttribute("aria-valuetext", words);
   }
 
   function resetClipControls() {
@@ -820,9 +827,7 @@ function initStage(lightbox: LightboxApi): (delta: -1 | 1) => StaticViewInfo | n
     const val = Number(clipRange.value);
     if (!Number.isFinite(val)) return;
     engine?.setClipValue(val);
-    if (clipValue && activeClipAxis !== "off") {
-      clipValue.textContent = `${activeClipAxis.toUpperCase()} ${val.toFixed(1)} mm`;
-    }
+    if (activeClipAxis !== "off") sayClip(val);
   });
 
   for (const sr of stageRadios) {

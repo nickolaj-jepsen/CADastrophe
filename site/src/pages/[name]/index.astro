@@ -303,10 +303,7 @@ const groups = project.params.reduce<{ name: string | null; params: Project["par
       </Facts>
 
       {project.toc.length >= 3 && (
-        <Contents
-          class="contents"
-          headings={project.toc.map((item) => ({ depth: 2, slug: item.id, text: item.label }))}
-        />
+        <Contents headings={project.toc.map((item) => ({ depth: 2, slug: item.id, text: item.label }))} />
       )}
     </PageRail>
 
@@ -322,11 +319,5 @@ const groups = project.params.reduce<{ name: string | null; params: Project["par
     display: flex;
     flex-wrap: wrap;
     column-gap: var(--fp-space-3);
-  }
-  /* Where the rail goes below the page, a list of what is above it is of no use. */
-  @container (max-width: 71.99rem) {
-    .contents {
-      display: none;
-    }
   }
 </style>

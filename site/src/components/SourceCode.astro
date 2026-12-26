@@ -34,7 +34,8 @@ const file = `${name}.scad`;
   }
   .source :global(.fp-code-line)::before {
     counter-increment: line;
-    content: counter(line);
+    /* The empty text after the slash keeps a screen reader from saying the number before each line. */
+    content: counter(line) / "";
     display: inline-block;
     width: 3ch;
     margin-inline-end: 2ch;

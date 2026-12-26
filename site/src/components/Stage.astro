@@ -7,7 +7,6 @@
 import Button from "@fireproofed/design/astro/Button.astro";
 import Segmented from "@fireproofed/design/astro/Segmented.astro";
 import Slider from "@fireproofed/design/astro/Slider.astro";
-import "@fireproofed/design/css/gallery.css";
 import { projectAsset, type Project } from "../lib/manifest.ts";
 
 interface Props {
@@ -125,6 +124,7 @@ const stageRules = [
           aria-label="Where the section is"
           step="0.5"
           output=""
+          aria-valuetext=""
           outputWidth="10ch"
           data-clip-range
         />
@@ -164,7 +164,7 @@ const stageRules = [
         st.images.length > 1 && (
           <div class="stage-thumbs" role="radiogroup" aria-label={`${st.label} views`} data-stage-id={st.id}>
             {st.images.map((img, ii) => (
-              <label class="fp-gallery-thumb">
+              <label class="stage-thumb">
                 <input
                   type="radio"
                   name={`view-${st.id}`}
@@ -289,5 +289,75 @@ const stageRules = [
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--fp-space-3);
+  }
+  /* As the gallery of the design system draws its small pictures. */
+  .stage-thumb {
+    position: relative;
+    isolation: isolate;
+    display: block;
+    overflow-wrap: anywhere;
+    font-family: var(--fp-mono);
+    font-size: var(--fp-size-label);
+    font-variant-ligatures: none;
+    line-height: var(--fp-line-label);
+    cursor: pointer;
+    transition: color var(--fp-fade);
+
+    /* The frame lies on the picture, so the chosen one can have a thicker line and stay as large as it was. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: var(--fp-hair) solid var(--fp-rule);
+      pointer-events: none;
+      transition: border-color var(--fp-fade);
+    }
+    /* Not drawn, but still where a finger or a screen reader looks for it. */
+    & > input {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: inherit;
+    }
+    & > img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: contain;
+      opacity: 0.6;
+      transition: opacity var(--fp-fade);
+    }
+    & > span {
+      display: block;
+      padding: var(--fp-space-1) var(--fp-space-2);
+      border-block-start: var(--fp-hair) solid var(--fp-rule);
+    }
+
+    &:hover {
+      color: var(--fp-text-strong);
+    }
+    &:hover > img {
+      opacity: 0.9;
+    }
+    &:has(> input:checked) {
+      color: var(--fp-text-strong);
+
+      &::after {
+        border: var(--fp-mark) solid var(--fp-accent-ink);
+
+        @media (forced-colors: active) {
+          border-color: Highlight;
+        }
+      }
+    }
+    &:has(> input:checked) > img {
+      opacity: 1;
+    }
+    &:has(> input:focus-visible) {
+      outline: var(--fp-mark) solid var(--fp-focus);
+      outline-offset: var(--fp-mark);
+    }
   }
 </style>

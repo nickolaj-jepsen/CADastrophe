@@ -2,6 +2,7 @@
 /** Page shell: masthead, page and footer. The design system draws all of it. */
 import Footer from "@fireproofed/design/astro/Footer.astro";
 import Masthead from "@fireproofed/design/astro/Masthead.astro";
+import openmonoBold from "@fireproofed/design/fonts/openmono-bold.woff2?url";
 import openmono from "@fireproofed/design/fonts/openmono-regular.woff2?url";
 import serif from "@fireproofed/design/fonts/source-serif-4-latin-opsz-normal.woff2?url";
 import Logo from "../components/Logo.astro";
@@ -47,7 +48,7 @@ const ogImageUrl = ogImage && Astro.site ? new URL(ogImage, Astro.site).toString
     <meta name="twitter:title" content={docTitle} />
     <meta name="twitter:description" content={description} />
     {ogImageUrl && <meta name="twitter:image" content={ogImageUrl} />}
-    {[serif, openmono].map((font) => (
+    {[serif, openmono, openmonoBold].map((font) => (
       <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
     ))}
     <slot name="head" />
