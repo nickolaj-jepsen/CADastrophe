@@ -46,8 +46,8 @@ Solid stops beside the lower spring and 0.3 behind the board's upper rail-side
 edge take a hard push. Both springs overlap the board as drawn, so the `collide`
 check leaves them out.
 
-By beam formulas the lower spring sees about 12 MPa with the board seated and
-19 MPa pushed onto its stops, the side spring at most about 22 and 32 MPa. PETG
+By beam formulas, both springs see about 20 MPa in PLA with the board seated and
+about 33 MPa pushed onto the stops; PETG sees a little over half of that. Plastic
 relaxes under a constant load, so some of the preload will fade.
 
 A tooth near the outboard corner hooks into the arm's tip. Without it, a light
@@ -55,18 +55,21 @@ pull would bend the front around its two bolts. Its clearance is `tooth_gap`.
 
 ## Load estimate
 
-Voxel FEA, 2 mm cells, solid PETG with E = 1900 MPa, held only under the M8
-washers, parts treated as bonded at the M5s and the tooth. Load on the lower
-outboard corner:
+Voxel FEA, 2 mm cells, held only under the M8 washers, parts treated as bonded at
+the M5s and the tooth. PLA with E = 2700 MPa, lowered for a printed part. Infill
+counts for its density squared. Load on the lower outboard corner:
 
-| Load | Bolts | Movement | Peak stress | Across layers |
-|---|---|---|---|---|
-| 5 N push | all three | 0.55 | 1.6 MPa | 0.7 MPa |
-| 5 N push | rear two | 0.90 | 1.7 MPa | 1.0 MPa |
-| 25 N down | all three | 1.16 | 3.4 MPa | 1.5 MPa |
-| 25 N down | rear two | 1.29 | 3.6 MPa | 1.5 MPa |
+| Print | Load | Bolts | Movement | Peak stress | Across layers |
+|---|---|---|---|---|---|
+| **PLA, 4 walls, 15%** | 5 N push | all three | 0.69 | 5.2 MPa | 1.4 MPa |
+| | 5 N push | rear two | 1.29 | 9.4 MPa | 3.7 MPa |
+| | 25 N down | all three | 1.46 | 8.6 MPa | 3.6 MPa |
+| | 25 N down | rear two | 1.66 | 10.6 MPa | 4.0 MPa |
+| PLA, 3 walls, 15% | 5 N push | all three | 0.80 | 6.5 MPa | 1.4 MPa |
+| PLA, 5 walls, 25% | 5 N push | all three | 0.53 | 2.6 MPa | 0.9 MPa |
+| Solid PETG, E = 1900 | 5 N push | all three | 0.55 | 1.6 MPa | 0.7 MPa |
 
-Assumed strength is 45 MPa along the layers and 25 MPa across them. The model
+Assumed PLA strength is 50 MPa along the layers and 25 MPa across them. The model
 rounds off sharp corners and leaves out play in the tooth, so a real part will
 move somewhat more.
 
@@ -74,7 +77,7 @@ move somewhat more.
 
 - The front's edge beside the cable opening thins to about 1.6, behind the bevel.
 - The bed-side edges of the lower spring thin to 1.2 from the squish relief.
-- The rim beside the buttons is only 2.2 wide on the first layer, hence the brim.
+- The rim beside the buttons is only 2.2 wide on the first layer.
 - To pass the keyhole, the upper bolt can have at most 4.8 of thread past the rail
   face, against 5.6 once tight.
 - A loose T-nut slides down the slot, so the arm must be held until the upper

@@ -15,7 +15,7 @@ is estimated. Start with the fit test.
 - **Front:** the bezel and the wing beside it, in one piece.
 - **Arm:** bolts to the rail, closes the back of the wing and carries the panel.
 - **Fit test:** a small piece of both, with the joint, the lower spring and its
-  stops. It takes 24 g of filament.
+  stops. It takes about 16 g of filament.
 
 ## Hardware
 
@@ -50,9 +50,12 @@ Both parts are exported in their print pose and need no supports. The front lies
 face down and the arm stands on its flat brace. Each one fills most of a 256 mm
 bed, so plan for one part per plate.
 
-Print in PETG with 0.2 mm layers and 5 walls: 25% infill for the front and 100%
-for the arm. Give both parts a 5 mm brim; on
-the front, also inside the window, because the rim beside the buttons is narrow.
+Use the same settings for every part: PLA, 0.2 mm layers, 4 walls and 15% gyroid
+infill. Add a 5 mm brim to the arm and the fit test. The front needs none.
+
+Use PETG if the rig stands in direct sun or a hot room, because PLA softens at
+around 55 °C. PLA also gives a little under a bolt head, so tighten gently and
+check the bolts again after a few days.
 
 Before you print, start an M8×14 in a T-nut in the rail and check that it still
 holds with only 4 mm of thread past the rail face. The keyhole needs that.

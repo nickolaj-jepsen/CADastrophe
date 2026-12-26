@@ -52,13 +52,13 @@ defines = ['part="collide"']
 expect_empty = true
 
 [print]
-material = "PETG"
+material = "PLA (or PETG in hot spaces)"
 layer_height_mm = 0.2
-infill = "Front 25%, arm 100%"
-walls = 5
+infill = "15%"
+walls = 4
 supports = false
 orientation = "As exported: the front lies face down, the arm stands on its flat brace, turned to leave room for a brim."
-notes = "Print the fit test first. Use a 5 mm brim on both parts. No supports are needed."
+notes = "Print the fit test first. Use a 5 mm brim on the fit test and the arm. No supports are needed."
 
 [[bom]]
 name = "M8×14 socket head bolt, washer, and 8040 T-nut"

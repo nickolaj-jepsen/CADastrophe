@@ -58,6 +58,7 @@ arm_top   = 139;
 spring_t  = 2;
 leaf_z    = 88;    // side spring's lower edge at its root
 leaf_w    = 14;
+leaf_t    = 1.6;
 stop_gap  = 0.3;   // solid stop to the board's back
 brace_window = true;
 rib_w     = 11;    // of the brace behind its window
@@ -364,7 +365,7 @@ module nose() intersection() {
 
 // Side spring: presses the rail-side edge forward, and outboard under the hook.
 module leaf() difference() {
-    xy(80, 124) polygon([[-17, 4], [-1.8, 4], [-1.8, -0.9], [-0.2, -0.9], [3.2, 2.5], [3.2, 4 + spring_t], [-17, 4 + spring_t]]);
+    xy(80, 124) polygon([[-17, 4], [-1.8, 4], [-1.8, -0.65], [-0.2, -0.65], [3.2, 2.75], [3.2, 4 + leaf_t], [-17, 4 + leaf_t]]);
     slope(leaf_z - 40, leaf_z);
     slope(leaf_z + leaf_w, leaf_z + 70);
     yz(-1.9, 5) polygon([[4.3, 70], [4.3, leaf_z + 13.4], [-2, leaf_z + 19.7], [-2, 70]]);
