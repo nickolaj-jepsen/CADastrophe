@@ -31,10 +31,8 @@ const choices = [
       <Intro title={siteTitle} lead={about} />
 
       <Section id="parts" title="Parts" count={projects.length}>
-        <div slot="end" class="find">
-          <Segmented aria-label="Show parts by status" name="status" options={choices} />
-          <Filter list="part-grid" things="parts" url="q" slash none={false} />
-        </div>
+        <Segmented slot="end" aria-label="Show parts by status" name="status" options={choices} />
+        <Filter slot="end" list="part-grid" things="parts" url="q" slash none={false} />
         <FilterNone things="parts" />
         <Grid id="part-grid" min="24rem" ratio="1">
           {projects.map((p, i) => (
@@ -69,14 +67,18 @@ const choices = [
   </Page>
 </Base>
 
-<style>
-  .find {
+<style is:global>
+  #parts .fp-section-end {
     display: flex;
     flex-wrap: wrap;
     gap: var(--fp-space-3);
   }
-</style>
-<style is:global>
+  /* On a phone the search has a line of its own, up to the edge. */
+  @media (max-width: 30rem) {
+    #parts .fp-filter {
+      flex: 1 1 100%;
+    }
+  }
   /* A part can be printed and still be in progress. */
   main:has(input[value="printed"]:checked) #part-grid > :not([data-printed]),
   main:has(input[value="wip"]:checked) #part-grid > [data-status="released"][data-printed] {
