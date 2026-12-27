@@ -20,7 +20,7 @@ is estimated. Start with the fit test.
 ## Hardware
 
 - 3× M8×14 socket head bolts with washers and T-nuts
-- 2× M5×14 socket head bolts with nuts
+- 2× M5×14 socket head bolts with nuts and washers (1 mm thick, 10 mm wide)
 - 1 cable tie, up to 4 mm wide
 
 ## Assembly
@@ -30,7 +30,8 @@ is estimated. Start with the fit test.
 2. Lay the front face down. Slide the board's button edge under the hook on the
    outboard side, then lower the rest of it into place.
 3. Hook the arm's tip onto the tooth at the lower outboard corner, swing the arm
-   shut against the wing, and fasten it with the two M5 bolts.
+   shut against the wing, and fasten it with the two M5 bolts. Put a washer under
+   each head: without it, the bolt can push a bump out of the front face.
 4. Put three T-nuts in the rail: two in the rear slot and one in the front slot.
    Start the upper rear bolt with its washer, only a few turns, so there is more
    than 7.6 mm between the washer and the rail.

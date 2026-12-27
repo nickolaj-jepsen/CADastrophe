@@ -80,6 +80,8 @@ move somewhat more.
 - The rim beside the buttons is only 2.2 wide on the first layer.
 - To pass the keyhole, the upper bolt can have at most 4.8 of thread past the rail
   face, against 5.6 once tight.
+- The M5 washers are needed: they leave 1.2 past the bolt's tip. The first version
+  had no washers and left 0.2, and a bolt pushed a bump out of the front face.
 - A loose T-nut slides down the slot, so the arm must be held until the upper
   bolt is tight.
 

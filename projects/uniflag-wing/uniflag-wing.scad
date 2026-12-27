@@ -76,6 +76,8 @@ m8_front_z   = 68;           // lowest; moves up if the cable needs it
 key_drop  = 16;    // keyhole travel
 key_step  = 0.8;   // holds the washer in its seat
 m5_len    = 14;
+m5_wash_t = 1;
+m5_room   = 1.2;   // past the bolt's tip: bolts run up to 0.35 long, and PLA gives under the head
 m5_x      = -23.5;
 m5_z      = [82, 125];
 nut_y     = [-2.8, 2];
@@ -99,7 +101,7 @@ function d_of(p) = (p - corner) * n;
 top_z = bd + border;
 
 m8_grip = m8_len - m8_wash_t - seat_t;
-m5_tip  = plate_y[1] - m5_len;
+m5_tip  = plate_y[1] + m5_wash_t - m5_len;
 cable_x = -boot.x - cable_r;             // where the cable runs straight back
 // foot starts behind the cable: s where the cable has come off the rail far enough
 cable_s = s_of([cable_x, (foot_t + cable_d / 2 + 2 - rail_off - cable_x * n.x) / n.y]);
@@ -117,7 +119,8 @@ echo(str("upper M8 thread past the rail face while hanging ", m8_grip - key_step
 echo(str("foot starts at s ", foot_s0, " below the cable's level"));
 
 assert(m8_grip >= 5.5, "M8x14 reaches too little of the T-nut");
-assert(m5_tip - 0.2 - front_y >= 2, "M5 nearly breaks the front face");
+assert(m5_room >= 1, "M5 may press into the front face");
+assert(m5_tip - m5_room - front_y >= 2, "skin in front of the M5 too thin");
 assert(lip <= 7.25 - 0.5, "lip shades the LEDs");
 assert(rim_x - wing_x <= 253, "front too wide for the 256 bed");
 assert(yaw >= 25 && yaw <= 30, "only 25 to 30 deg have been checked");
@@ -240,7 +243,7 @@ module front() difference() {
         xz(front_y + 0.58, front_y + 0.6) window2d();
     }
     for (z = m5_z) {
-        translate([m5_x, plate_y[0] + lap, z]) xrot(90) cyl(d = M5_CLEAR, h = plate_y[0] + lap - m5_tip + 0.2, anchor = BOTTOM);
+        translate([m5_x, plate_y[0] + lap, z]) xrot(90) cyl(d = M5_CLEAR, h = plate_y[0] + lap - m5_tip + m5_room, anchor = BOTTOM);
         nut_slot(z);
     }
 }
@@ -452,7 +455,8 @@ module m8_set(grow = 0) for (p = [m8_rear_low, m8_rear_high, m8_front]) on_rail(
     zrot(90) ghost_tnut();
 }
 module m5_set(gap = 0) for (z = m5_z) translate([m5_x, 0, z]) xrot(-90) {
-    up(plate_y[1] + gap) ghost_bolt(5, m5_len);
+    up(plate_y[1] + gap) ghost_washer(5);
+    up(plate_y[1] + m5_wash_t + gap) ghost_bolt(5, m5_len);
     up(nut_y[1] - 4 - gap) zrot(30) ghost_nut(5);
 }
 

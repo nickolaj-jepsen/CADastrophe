@@ -66,9 +66,9 @@ qty = 3
 spec = "Arm to rail: two in the rear slot, one in the front slot"
 
 [[bom]]
-name = "M5×14 socket head bolt and hex nut"
+name = "M5×14 socket head bolt, washer, and hex nut"
 qty = 2
-spec = "Front to arm, with the nuts in slots in the front"
+spec = "Front to arm, with the nuts in slots in the front. The washer keeps the bolt off the front face"
 
 [[bom]]
 name = "Cable tie, up to 4 mm wide"
