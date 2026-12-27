@@ -13,6 +13,8 @@ defines = ['part="front"']
 expect_bodies = 1
 expect_z0 = true
 max_bed = [256, 256, 256]
+# As in the print that worked. The sides have no room for a wider brim.
+print = { brim = "both", brim_mm = 2.5, center = [128, 114], settings = ["slow-first-layer", "slow-later-layers"] }
 
 [[parts]]
 name = "arm"
@@ -56,7 +58,10 @@ expect_empty = true
 material = "PLA (or PETG in hot spaces)"
 layer_height_mm = 0.2
 infill = "15%"
+infill_pattern = "gyroid"
 walls = 4
+brim = "outer"
+brim_mm = 5
 supports = false
 orientation = "As exported: the front lies face down, the arm stands on its flat brace, turned to leave room for a brim."
 notes = "Print the fit test first. Use a 5 mm brim on the fit test and the arm, and a 2.5 mm brim inside and outside on the front, with its long side along X. One corner of the front still lifted, see PRINTS.md. No supports are needed."

@@ -23,6 +23,7 @@ expect_bodies = 1
 expect_z0 = true
 max_overhang_area = 900
 max_bed = [256, 256, 256]
+print = { brim = "outer", brim_mm = 5 }
 
 [[parts]]
 name = "ring"
@@ -31,6 +32,7 @@ expect_bodies = 1
 expect_z0 = true
 max_overhang_area = 800
 max_bed = [256, 256, 256]
+print = { brim = "outer", brim_mm = 5 }
 
 # Render-only: the three parts mounted on the rail, with the board showing a flag.
 [[parts]]

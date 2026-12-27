@@ -51,13 +51,17 @@ Both parts are exported in their print pose and need no supports. The front lies
 face down and the arm stands on its flat brace. Each one fills most of a 256 mm
 bed, so plan for one part per plate.
 
+On a Bambu Lab A1, run `scad slice uniflag-wing --part front` (or `arm`, or
+`fit-test`) and print the Studio project it saves. It has the settings and the
+position below.
+
 Use the same settings for every part: PLA, 0.2 mm layers, 4 walls and 15% gyroid
 infill. Add a 5 mm brim to the arm and the fit test.
 
 Give the front a 2.5 mm brim inside and outside; the bed has no room for more at
 the sides. Keep it turned as exported, with its long side along X, and centre it at
 Y 114. Do not auto-arrange it: with the long side along Y, it ends right beside the
-A1's purge line. The settings are on the [A1 page](../../printers/bambu-a1.md).
+A1's purge line. Slow it down as described on the [A1 page](../../printers/bambu-a1.md).
 
 The front printed this way is good enough to use, but its front right corner on the
 plate still lifted. Next time, wash the plate and add a 0.2 mm high tab at that
