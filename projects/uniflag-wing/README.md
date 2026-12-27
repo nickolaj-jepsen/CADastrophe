@@ -62,8 +62,8 @@ A1's purge line. The settings are on the [A1 page](../../printers/bambu-a1.md).
 The front printed this way is good enough to use, but its front right corner on the
 plate still lifted. Next time, wash the plate and add a 0.2 mm high tab at that
 corner with Add part > Cube. It can reach 8 mm out in front of the corner and 10 mm
-into the window. Use the stock A1 preset for this, because "A1 purge strip" probably
-refuses the tab in front. None of this has been tried.
+into the window. Use the stock A1 preset for this, because "A1 purge strip" refuses
+the tab in front. None of this has been printed.
 
 Use PETG if the rig stands in direct sun or a hot room, because PLA softens at
 around 55 °C. PLA also gives a little under a bolt head, so tighten gently and

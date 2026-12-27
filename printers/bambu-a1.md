@@ -16,7 +16,8 @@ Each point says where it comes from:
 ## Before each print
 
 1. Read the part's earlier prints.
-2. Select the printer preset "A1 purge strip" (set up below).
+2. Select the printer preset "A1 purge strip" (set up below), and check that the
+   plate type says Textured PEI Plate.
 3. Push the plate back against both rear stops. (Read)
 4. Wash the plate with hot water and dish soap before a large flat part. Bambu
    names dust, grease and fingerprints as the most common cause of first-layer
@@ -37,12 +38,19 @@ To make Studio refuse a part there, set this up once:
 2. Under Basic information > Printable space > Bed exclude area, enter
    `100x0,165x0,165x7,100x7`.
 3. Save it as "A1 purge strip".
+4. Set the plate type to Textured PEI Plate again. **Studio switches it to Cool Plate
+   when you first select the preset**, and PLA then gets a 35 °C bed instead of 65 °C.
+   It remembers your choice after that.
 
-This was tested on Studio's command line, not in its window. The window fills in the
-hollows of a part's outline, so it can also refuse a part that only reaches around
-the strip. (Files) Neither counts the brim, so check that yourself in the preview.
-The strip belongs to the start G-code dated 20260513; check it again if Bambu
-changes that.
+Studio then lists a part on the strip under "Outside" and does not let you slice its
+plate. In a test, that stopped the uniflag-wing layout that failed and let the one
+that worked through.
+
+- It does not count the brim, so check that yourself in the preview.
+- It fills in the hollows of a part's outline, so it also refuses a part that only
+  reaches around the strip.
+- The strip belongs to the start G-code dated 20260513. Check it again if Bambu
+  changes that.
 
 **Keep the part and its brim out of the rear right corner**, X 226–256, Y 224–256.
 If they reach in there, even with an empty part of the bounding box, the A1 stops

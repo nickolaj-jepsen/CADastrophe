@@ -39,6 +39,7 @@ A monorepo of parametric OpenSCAD projects. Each part lives at
 - `output/` is gitignored. Commit only source and `project.toml` — no preview images are committed (the gallery site renders all imagery from source).
 - **Metadata lives in `projects/<name>/project.toml`** (all keys optional): `title`, `description`, `status`, `printed`, `tags`, `print` (incl. `max_bed`), `bom`, `links`, `[[parts]]`, `[[checks]]`, and `[[sweeps]]`. Run `scad validate <name>` after editing.
 - **`printed` honesty rule:** `printed` is orthogonal to `status` — set `printed = true` ONLY after a real test print of the committed geometry (absent/`false` shows "not yet printed").
+- **Print records:** `printers/<printer>.md` holds what is true of a printer, `projects/<name>/PRINTS.md` what happened in each print. Read both before giving print advice. Add an entry for every print the user reports, also a failed one, and keep causes as guesses until a print that changed only that one thing has shown them.
 - **Assembled views:** a `[[parts]]` entry with `render_only = true` is for the gallery only: pictures plus a coloured 3MF for the 3D viewer (built by `scad site`, keeps `color()`), never a download. `scad check` only makes sure it compiles without warnings.
 - `nix flake check` is the CI gate; `git add` a new project before `nix build` or `nix flake check`.
 - **Publishing is automatic:** pushes to `main` rebuild all STL/3MF into the rolling `latest` GitHub release and deploy the gallery site (GitHub Pages) via `.github/workflows/publish.yml`.
