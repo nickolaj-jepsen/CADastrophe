@@ -51,7 +51,12 @@ face down and the arm stands on its flat brace. Each one fills most of a 256 mm
 bed, so plan for one part per plate.
 
 Use the same settings for every part: PLA, 0.2 mm layers, 4 walls and 15% gyroid
-infill. Add a 5 mm brim to the arm and the fit test. The front needs none.
+infill. Add a 5 mm brim to the arm and the fit test.
+
+The front came loose from the plate when printed without a brim. Give it a
+2.5 mm brim inside and outside; the bed has no room for more. Lay its long side
+along X: along Y, it ends right beside the A1's purge line. Print the first
+layer slowly.
 
 Use PETG if the rig stands in direct sun or a hot room, because PLA softens at
 around 55 °C. PLA also gives a little under a bolt head, so tighten gently and

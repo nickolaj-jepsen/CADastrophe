@@ -58,7 +58,7 @@ infill = "15%"
 walls = 4
 supports = false
 orientation = "As exported: the front lies face down, the arm stands on its flat brace, turned to leave room for a brim."
-notes = "Print the fit test first. Use a 5 mm brim on the fit test and the arm. No supports are needed."
+notes = "Print the fit test first. Use a 5 mm brim on the fit test and the arm, and a 2.5 mm brim inside and outside on the front, with its long side along X. No supports are needed."
 
 [[bom]]
 name = "M8×14 socket head bolt, washer, and 8040 T-nut"
