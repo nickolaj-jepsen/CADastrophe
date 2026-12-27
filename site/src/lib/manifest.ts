@@ -103,8 +103,11 @@ export interface PrintSettings {
   material?: string;
   layer_height_mm?: number;
   infill?: string | number;
+  infill_pattern?: string;
   walls?: number;
   supports?: boolean;
+  brim?: "none" | "outer" | "inner" | "both";
+  brim_mm?: number;
   orientation?: string;
   notes?: string;
   max_bed?: number[];

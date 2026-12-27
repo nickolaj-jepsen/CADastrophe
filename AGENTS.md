@@ -30,7 +30,7 @@ A monorepo of parametric OpenSCAD projects. Each part lives at
 - `scad validate <name|--all>` — check `project.toml` against the schema.
 - `scad index [--write|--check]` — sync or verify project list in `README.md`.
 - `scad site [--serve] [--skip-render] [--force] [--artifacts DIR] [--jobs N]` — run the parallel Python asset/render pipeline (`scripts/site_assets.py`, cached + optional `--artifacts` reuse for CI) and build the Astro gallery site in `site/` into `_site/` (with locally bundled on-demand `three.js` and Shiki-highlighted `.scad` source).
-- `scad slice <name>` — optional `prusa-slicer`/`orca-slicer` dry run (`nix develop .#slicer`).
+- `scad slice <name> [--part P]` — slice with your installed Bambu Studio and the settings in `project.toml` and `printers/<printer>.toml`, check the first layer and its brim against the bed, and save a Studio project to `output/`.
 
 ## Conventions
 - **Millimetres**, always. Resolution via `$fa = 2; $fs = 0.5;`.

@@ -25,6 +25,7 @@ scad check --all             # run project.toml checks, parts, and sweeps
 scad docs cuboid             # offline version-exact BOSL2 + cadastrophe docs
 scad sweep my-part --sweep w=20,30,40 --expect-z0
 scad diff my-part HEAD       # numeric + boolean vol + visual delta against a git ref
+scad slice my-part           # slice with Bambu Studio, check the first layer, save a project to print
 scad clean my-part           # remove generated files inside projects/my-part/output/
 scad site --serve            # build the gallery site locally and preview on :8000
 ```
@@ -52,6 +53,10 @@ and `[[sweeps]]`. `scad validate <name|--all>` checks the schema;
 [`printers/bambu-a1.md`](printers/bambu-a1.md) holds what is true of the printer:
 places to avoid on the bed, starting settings and precautions. A project's
 `PRINTS.md` lists its real prints, failed ones too. A new printer gets its own page.
+
+`scad slice` reads the printer's presets and places to avoid from the `.toml` file
+next to that page, and a part's brim, position and other settings from `[print]` or
+the part's own `print` in `project.toml`. It uses the Bambu Studio you have installed.
 
 ## Shared library
 

@@ -16,14 +16,27 @@ Each point says where it comes from:
 ## Before each print
 
 1. Read the part's earlier prints.
-2. Select the printer preset "A1 purge strip" (set up below), and check that the
-   plate type says Textured PEI Plate.
+2. Run `scad slice <name> --part <part>` and open the project it saves in Studio.
+   Check that the plate type says Textured PEI Plate, and do not auto-arrange.
 3. Push the plate back against both rear stops. (Read)
 4. Wash the plate with hot water and dish soap before a large flat part. Bambu
    names dust, grease and fingerprints as the most common cause of first-layer
    spaghetti. (Read)
-5. Choose the brim by hand. Do not leave it on Auto.
+5. Choose the brim in `project.toml`. Do not leave it to Studio.
 6. Watch the first layer, and look at the corners again after a few layers.
+
+## What `scad slice` checks
+
+It slices with Bambu's own A1 profiles, the part's settings from `project.toml` and
+the values in [bambu-a1.toml](bambu-a1.toml). Then it reads the first layer, brim
+included, from the G-code. It saves no project if that layer runs off the bed or
+into the purge line, and it warns about the rear right corner. It also counts the
+brim lines on each side.
+
+- It does not predict warping or how strong a part is.
+- Its time can be a few minutes too long. Studio's command line limits the A1 to
+  6000 mm/s² and its window does not. (Files) Three parts came out 4 seconds longer
+  to 2 minutes shorter in the window, with the same first layer and brim.
 
 ## Where to put the part
 
@@ -32,7 +45,9 @@ Y -0.5 in every print, and a second one at Y 1 when flow dynamics calibration is
 on. The first 20 mm is a fat bead, 3–4 mm wide by calculation. Studio reserves no
 space for it and gives no warning. (Files)
 
-To make Studio refuse a part there, set this up once:
+`scad slice` checks this. It centres the part on the bed; to move it, give the part
+`print = { center = [128, 114] }` in `project.toml`. To make Studio refuse a part that you place there by
+hand, set this up once:
 
 1. Edit the printer preset "Bambu Lab A1 0.4 nozzle" and turn on Advanced.
 2. Under Basic information > Printable space > Bed exclude area, enter
@@ -72,36 +87,18 @@ with the part still on it, neither will help. (Read)
 
 ## Settings for a large flat PLA part
 
-Start from "0.20mm Standard @BBL A1" and "Bambu PLA Basic @BBL A1". One print used
-all of these. It finished, but one corner still lifted. They were changed
-together with the brim and the position, so none is proven on its own.
+One print used both sets below. It finished, but one corner still lifted. They were
+changed together with the brim and the position, so none is proven on its own.
 
-**First layer.** Slowing it down is also Bambu's advice.
+The values are in [bambu-a1.toml](bambu-a1.toml). A part asks for a set with
+`settings = ["slow-first-layer"]` in `project.toml`, and `scad slice` prints the
+stock value next to each one.
 
-| Setting | Stock | Used |
-|---|---|---|
-| `initial_layer_speed` | 50 | 30 |
-| `initial_layer_infill_speed` | 105 | 50 |
-| `initial_layer_travel_acceleration` | 6000 | 3000 |
-| `textured_plate_temp_initial_layer` | 65 | 70 |
-| `close_fan_the_first_x_layers` | 1 | 3 |
-
-**Later layers.** Nothing shows that these help a low part, and they cost about
-38 minutes of a 3-hour print. Try leaving them at stock first.
-
-| Setting | Stock | Used |
-|---|---|---|
-| `inner_wall_speed` | 300 | 150 |
-| `sparse_infill_speed` | 270 | 150 |
-| `internal_solid_infill_speed` | 250 | 150 |
-| `top_surface_speed` | 200 | 150 |
-| `gap_infill_speed` | 250 | 150 |
-| `travel_speed` | 700 | 400 |
-| `default_acceleration` | 6000 | 3000 |
-| `outer_wall_acceleration` | 5000 | 2000 |
-| `travel_acceleration` | 10000 | 4000 |
-
-`outer_wall_speed` was 120 instead of 200, but the print that failed used that too.
+- **`slow-first-layer`:** lower speeds, and for PLA a 70 °C bed and the fan off for
+  three layers. Slowing the first layer is also Bambu's advice.
+- **`slow-later-layers`:** nothing shows that these help a low part, and they cost
+  about 45 minutes of a 3-hour print. Try without them first. The print that failed
+  also had the outer walls at 120 mm/s.
 
 ## Sources
 

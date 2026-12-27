@@ -569,14 +569,6 @@ class TestScadCliEndToEnd(unittest.TestCase):
         self.assertEqual(scad_cli.compute_tile(4), "2x2")
         self.assertEqual(scad_cli.compute_tile(6), "3x2")
 
-        # Verify slicer flag mapping helper.
-        self.assertEqual(
-            scad_cli.slicer_flags_from_print(
-                {"layer_height_mm": 0.2, "walls": 4, "infill": "40–50%", "supports": True}
-            ),
-            ["--layer-height", "0.2", "--perimeters", "4", "--fill-density", "40%", "--support-material"],
-        )
-
         # scad clean clears output/ artifacts cleanly.
         self.assertTrue(any(out.iterdir()))
         r_cln = self._scad("clean", "fixture")

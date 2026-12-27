@@ -27,6 +27,7 @@ import geometry_report  # noqa: E402
 import mesh_diag  # noqa: E402
 import project_meta  # noqa: E402
 import scad_check  # noqa: E402
+import slicing  # noqa: E402
 
 NAME_RE = re.compile(r"^[a-z0-9-]+$")
 COLORSCHEME = os.environ.get("SCAD_COLORSCHEME", "Tomorrow")
@@ -84,8 +85,8 @@ Usage:
   scad index [--write|--check]    sync or verify project list in README.md
   scad site [--serve] [--skip-render] [--placeholder-images] [--force] [--artifacts DIR] [--jobs N]
                                   build assets in parallel + build Astro gallery -> _site/
-  scad slice <name> [-D ...] [--tag t] [--json]
-                                  optional prusa-slicer/orca-slicer dry run using project.toml [print]
+  scad slice <name> [--part P] [--printer P] [--material M] [-D ...] [--json]
+                                  slice with Bambu Studio, check the first layer, save a Studio project
   scad clean [<name>|--all]       remove generated files inside projects/<name>/output/
   scad list                       list projects
   scad help                       this help
@@ -432,30 +433,6 @@ def _run_report_on_stl(
     return report, failures
 
 
-def slicer_flags_from_print(print_cfg):
-    """Map project.toml [print] settings to prusa-slicer CLI flags."""
-    if not isinstance(print_cfg, dict):
-        return []
-    flags = []
-    lh = print_cfg.get("layer_height_mm")
-    if isinstance(lh, (int, float)) and not isinstance(lh, bool) and lh > 0:
-        flags.extend(["--layer-height", str(lh)])
-    walls = print_cfg.get("walls")
-    if isinstance(walls, int) and not isinstance(walls, bool) and walls > 0:
-        flags.extend(["--perimeters", str(walls)])
-    infill = print_cfg.get("infill")
-    if isinstance(infill, (int, float)) and not isinstance(infill, bool):
-        pct = infill * 100.0 if 0 < infill <= 1 else float(infill)
-        flags.extend(["--fill-density", f"{pct:g}%"])
-    elif isinstance(infill, str):
-        m = re.search(r"(\d+(?:\.\d+)?)", infill)
-        if m:
-            flags.extend(["--fill-density", f"{m.group(1)}%"])
-    if print_cfg.get("supports") is True:
-        flags.append("--support-material")
-    return flags
-
-
 def _add_common_verify_args(p):
     p.add_argument("-D", "--define", dest="defines", action="append", default=[], metavar="NAME=VAL")
     p.add_argument("--tag", default="")
@@ -538,8 +515,10 @@ printed = false             # set true ONLY after a real test print
 tags = []
 
 [print]
+material = "PLA"
 layer_height_mm = 0.2
 supports = false
+brim = "none"               # none | outer | inner | both, with brim_mm = 5
 max_bed = [256, 256, 256]
 
 [[checks]]
@@ -1559,67 +1538,47 @@ def cmd_index(root, argv):
 def cmd_slice(root, argv):
     p = argparse.ArgumentParser(prog="scad slice")
     p.add_argument("name")
-    p.add_argument("--tag", default="")
+    p.add_argument("--part", help="a [[parts]] name; without it the default model is sliced")
+    p.add_argument("--printer", help="a file in printers/, without .toml (default: the only one)")
+    p.add_argument("--material", help="instead of project.toml's, e.g. PETG")
     p.add_argument("--json", dest="emit_json", action="store_true")
     p.add_argument("-D", "--define", dest="defines", action="append", default=[])
     args = p.parse_args(argv)
 
-    if args.tag:
-        validate_name(args.tag, "--tag")
-    slicer = shutil.which("prusa-slicer") or shutil.which("orca-slicer")
-    if not slicer:
-        die("no slicer found on PATH (enter 'nix develop .#slicer' for prusa-slicer)")
-    slicer_name = Path(slicer).name
-
     scad = project_scad(root, args.name)
-    outdir = project_outdir(root, args.name)
-    meta = _load_project_meta_safe(root, args.name)
-    base = f"{args.name}_{args.tag}" if args.tag else args.name
-    stl = outdir / f"{base}.stl"
-    extra_flags = slicer_flags_from_print(meta.get("print", {}))
+    meta = project_meta.load(root / "projects" / args.name)
+    errors, warnings = project_meta.validate(meta["_raw"])
+    if errors or warnings:  # a misspelt key would otherwise be left out of the slice
+        die(f"project.toml: {'; '.join(errors + warnings)}")
+    parts = {part["name"]: part for part in meta["parts"] if not part["render_only"]}
+    if args.part and args.part not in parts:
+        die(f"no part '{args.part}' to print in {args.name} (has: {', '.join(parts) or 'none'})")
+    part = parts.get(args.part, {})
+    cfg = {**meta["print"], **part.get("print", {})}
+    if args.material:
+        cfg["material"] = args.material
 
-    proc = _build_stl(scad, stl, defines=args.defines)
+    label = f"{args.name}-{args.part}" if args.part else args.name
+    outdir = project_outdir(root, args.name)
+    stl = outdir / f"{label}.stl"
+    proc = _build_stl(scad, stl, defines=[*part.get("defines", []), *args.defines])
     if proc.returncode != 0 or not stl.is_file():
         die(f"slice: OpenSCAD build failed:\n{proc.stderr or proc.stdout}")
+    try:
+        printer = slicing.load_printer(root, args.printer)
+        report = slicing.run(stl, label, cfg, printer, outdir / f"{label}_{printer['id']}.3mf")
+    except slicing.SliceError as exc:
+        whole = isinstance(exc, slicing.DoesNotFit) and parts and not args.part
+        hint = f" (try --part {', '.join(parts)})" if whole else ""
+        die(f"slice: {exc}{hint}")
 
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_dir = Path(tmp)
-        gcode = tmp_dir / f"{base}.gcode"
-        if "prusa-slicer" in slicer_name:
-            scmd = [slicer, *extra_flags, "--export-gcode", "--output", str(gcode), str(stl)]
-        else:
-            scmd = [slicer, "--slice", "0", "--outputdir", str(tmp_dir), str(stl)]
-        sproc = subprocess.run(scmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        if "prusa-slicer" not in slicer_name:
-            found = list(tmp_dir.glob("*.gcode"))
-            gcode = found[0] if found else gcode
-        if sproc.returncode != 0 or not gcode.is_file():
-            die(f"slicer produced no gcode:\n{sproc.stderr or sproc.stdout}")
-
-        text = gcode.read_text(encoding="utf-8", errors="replace")
-        est_time = re.search(r"estimated printing time.*=\s*(.+)", text, re.IGNORECASE)
-        est_grams = re.search(r"filament used \[g\]\s*=\s*([0-9.]+)", text, re.IGNORECASE)
-        est_mm = re.search(r"filament used \[mm\]\s*=\s*([0-9.]+)", text, re.IGNORECASE)
-
-    payload = {
-        "project": args.name,
-        "slicer": slicer_name,
-        "flags": extra_flags,
-        "print_time": est_time.group(1).strip() if est_time else None,
-        "filament_g": float(est_grams.group(1)) if est_grams else None,
-        "filament_mm": float(est_mm.group(1)) if est_mm else None,
-    }
     if args.emit_json:
-        print(json.dumps(payload, indent=2))
+        print(json.dumps(report, indent=2))
     else:
-        print(f"Slice summary ({slicer_name}): {args.name}")
-        if extra_flags:
-            print(f"  flags       : {' '.join(extra_flags)}")
-        print(f"  print time  : {payload['print_time'] or 'unknown'}")
-        print(f"  filament (g): {payload['filament_g'] if payload['filament_g'] is not None else 'unknown'}")
-        if payload["filament_mm"] is not None:
-            print(f"  filament mm : {payload['filament_mm']}")
-    return 0
+        print(slicing.summary(report))
+        read = [root / "printers" / f"{printer['id']}.md", root / "projects" / args.name / "PRINTS.md"]
+        print("  read      " + ", ".join(str(f.relative_to(root)) for f in read if f.is_file()))
+    return 0 if report["ok"] else 1
 
 
 def cmd_clean(root, argv):

@@ -29,6 +29,20 @@ NAME_RE = re.compile(r"^[a-z0-9-]+$")
 # Schema: dict -> table of typed keys, ("list", T) -> list of T. A tuple of
 # types means "any of". Keys absent from the schema produce warnings (typo
 # catcher), wrong types produce errors.
+PRINT_KEYS = {
+    "material": str,
+    "layer_height_mm": (int, float),
+    "infill": (str, int, float),
+    "infill_pattern": str,
+    "walls": int,
+    "supports": bool,
+    "brim": str,
+    "brim_mm": (int, float),
+    "center": ("list", (int, float)),
+    "settings": ("list", str),
+}
+BRIMS = ("none", "outer", "inner", "both")
+
 SCHEMA = {
     "project": {
         "title": str,
@@ -50,6 +64,7 @@ SCHEMA = {
         "min_wall_mm": (int, float),
         "overhang_deg": (int, float),
         "max_bed": ("list", (int, float)),
+        "print": PRINT_KEYS,
     },
     "checks": {
         "name": str,
@@ -82,11 +97,7 @@ SCHEMA = {
         "max_bed": ("list", (int, float)),
     },
     "print": {
-        "material": str,
-        "layer_height_mm": (int, float),
-        "infill": (str, int, float),
-        "walls": int,
-        "supports": bool,
+        **PRINT_KEYS,
         "orientation": str,
         "notes": str,
         "max_bed": ("list", (int, float)),
@@ -140,6 +151,9 @@ def _check_table(table, spec, where, errors, warnings):
             warnings.append(f"{where}: unknown key '{key}' (typo?)")
             continue
         want = spec[key]
+        if isinstance(want, dict):
+            _check_table(val, want, f"{where}.{key}", errors, warnings)
+            continue
         if isinstance(want, tuple) and len(want) == 2 and want[0] == "list":
             elem_type = want[1]
             if not isinstance(val, list) or not all(_matches_type(v, elem_type) for v in val):
@@ -150,6 +164,10 @@ def _check_table(table, spec, where, errors, warnings):
         if key == "max_bed" and isinstance(val, list):
             if len(val) != 3 or not all(_matches_type(v, (int, float)) and v > 0 for v in val):
                 errors.append(f"{where}.max_bed: expected 3 positive numbers [W, D, H]")
+        if key == "brim" and val not in BRIMS:
+            errors.append(f"{where}.brim: must be one of {BRIMS}, got {val!r}")
+        if key == "center" and isinstance(val, list) and len(val) != 2:
+            errors.append(f"{where}.center: expected [X, Y]")
 
 
 def validate(raw):
@@ -234,6 +252,8 @@ def _normalize_part(p):
     for k in PART_CHECK_KEYS:
         if k in p:
             out[k] = p[k]
+    if "print" in p:
+        out["print"] = p["print"]
     return out
 
 

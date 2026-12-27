@@ -1,0 +1,50 @@
+# Bambu Lab A1, read by `scad slice`. The reasons are in bambu-a1.md.
+
+machine = "Bambu Lab A1 0.4 nozzle"
+process = "0.20mm Standard @BBL A1"
+plate = "Textured PEI Plate"
+
+# What this file was checked with. `scad slice` says so when yours differs.
+studio = "02.08.00.50"
+start_gcode = "20260513"
+
+[filaments]
+PLA = "Bambu PLA Basic @BBL A1"
+PETG = "Generic PETG @BBL A1"
+ASA = "Generic ASA @BBL A1"
+
+# Areas are [x0, y0, x1, y1] in mm.
+[[keep_out]]
+name = "purge line"
+area = [100, 0, 165, 7]
+why = "the A1 draws a thick line there before every print"
+
+[[keep_out]]
+name = "rear right corner"
+area = [226, 224, 256, 256]
+bounding_box = true
+warn_only = true
+why = "the A1 then stops checking the nozzle for blobs after layer 3"
+
+# Named sets that a part can ask for in project.toml, under Studio's own names.
+# A table with a filament's name holds what only that filament gets.
+[settings.slow-first-layer]
+initial_layer_speed = 30
+initial_layer_infill_speed = 50
+initial_layer_travel_acceleration = 3000
+
+[settings.slow-first-layer.PLA]
+textured_plate_temp_initial_layer = 70
+close_fan_the_first_x_layers = 3
+
+[settings.slow-later-layers]
+outer_wall_speed = 120
+inner_wall_speed = 150
+sparse_infill_speed = 150
+internal_solid_infill_speed = 150
+top_surface_speed = 150
+gap_infill_speed = 150
+travel_speed = 400
+default_acceleration = 3000
+outer_wall_acceleration = 2000
+travel_acceleration = 4000

@@ -258,7 +258,7 @@
 
         formatter = pkgs.nixfmt;
 
-        devShells = rec {
+        devShells = {
           default = pkgs.mkShell {
             packages = [
               scad
@@ -275,11 +275,6 @@
               echo "CADastrophe dev shell — OpenSCAD $(openscad --version 2>&1 | head -1)"
               echo "Tools: scad {inspect,render,verify,check,sweep,diff,build,docs,validate,index,site,slice,clean,list}  ·  openscad  ·  BOSL2 + cadastrophe on OPENSCADPATH"
             '';
-          };
-
-          slicer = pkgs.mkShell {
-            inputsFrom = [ default ];
-            packages = [ pkgs.prusa-slicer ];
           };
         };
       }
