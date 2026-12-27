@@ -4,6 +4,7 @@
 title = "Cosmic Unicorn wing mount"
 description = "Holds a Pimoroni Cosmic Unicorn on an 8040 upright, angled 25°, with open buttons and the USB cable hidden behind."
 status = "wip"
+printed = true
 tags = ["sim-racing", "8040-profile", "led-matrix", "cosmic-unicorn", "mount"]
 
 [[parts]]
@@ -58,7 +59,7 @@ infill = "15%"
 walls = 4
 supports = false
 orientation = "As exported: the front lies face down, the arm stands on its flat brace, turned to leave room for a brim."
-notes = "Print the fit test first. Use a 5 mm brim on the fit test and the arm, and a 2.5 mm brim inside and outside on the front, with its long side along X. No supports are needed."
+notes = "Print the fit test first. Use a 5 mm brim on the fit test and the arm, and a 2.5 mm brim inside and outside on the front, with its long side along X. One corner of the front still lifted, see PRINTS.md. No supports are needed."
 
 [[bom]]
 name = "M8×14 socket head bolt, washer, and 8040 T-nut"

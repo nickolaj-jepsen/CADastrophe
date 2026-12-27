@@ -47,6 +47,12 @@ gallery views), `[[checks]]` (including `expect_empty = true` collision checks),
 and `[[sweeps]]`. `scad validate <name|--all>` checks the schema;
 `scad check --all` executes all checks and sweeps.
 
+## Print records
+
+[`printers/bambu-a1.md`](printers/bambu-a1.md) holds what is true of the printer:
+places to avoid on the bed, starting settings and precautions. A project's
+`PRINTS.md` lists its real prints, failed ones too. A new printer gets its own page.
+
 ## Shared library
 
 Reusable FDM helpers and hardware constants live in

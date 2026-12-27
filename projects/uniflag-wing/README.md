@@ -7,8 +7,8 @@ and angles the 32×32 LED screen 25° toward the seat. It is meant to replace
 [uniflag](../uniflag/), with buttons you can reach, a hidden cable and fewer
 screws.
 
-**Not printed yet.** The clearances are checked in the model, and the strength
-is estimated. Start with the fit test.
+**Printed once, and good enough to use.** One corner of the front lifted from the
+plate; see [PRINTS.md](PRINTS.md). The strength is still only estimated.
 
 ## Parts
 
@@ -54,10 +54,16 @@ bed, so plan for one part per plate.
 Use the same settings for every part: PLA, 0.2 mm layers, 4 walls and 15% gyroid
 infill. Add a 5 mm brim to the arm and the fit test.
 
-The front came loose from the plate when printed without a brim. Give it a
-2.5 mm brim inside and outside; the bed has no room for more. Lay its long side
-along X: along Y, it ends right beside the A1's purge line. Print the first
-layer slowly.
+Give the front a 2.5 mm brim inside and outside; the bed has no room for more at
+the sides. Keep it turned as exported, with its long side along X, and centre it at
+Y 114. Do not auto-arrange it: with the long side along Y, it ends right beside the
+A1's purge line. The settings are on the [A1 page](../../printers/bambu-a1.md).
+
+The front printed this way is good enough to use, but its front right corner on the
+plate still lifted. Next time, wash the plate and add a 0.2 mm high tab at that
+corner with Add part > Cube. It can reach 8 mm out in front of the corner and 10 mm
+into the window. Use the stock A1 preset for this, because "A1 purge strip" probably
+refuses the tab in front. None of this has been tried.
 
 Use PETG if the rig stands in direct sun or a hot room, because PLA softens at
 around 55 °C. PLA also gives a little under a bolt head, so tighten gently and

@@ -1,0 +1,104 @@
+# Bambu Lab A1
+
+What to know about this printer before printing any part. What happened in each
+print is in that project's `PRINTS.md`, such as
+[uniflag-wing](../projects/uniflag-wing/PRINTS.md).
+
+Checked with a 0.4 mm nozzle, the textured PEI plate and Bambu Studio 02.08.00.50.
+
+Each point says where it comes from:
+
+- **Files:** read from the A1's start G-code, Bambu's profiles, Studio's source code
+  or a sliced file.
+- **Print:** seen in a print here.
+- **Read:** advice from Bambu or other owners, not tested here.
+
+## Before each print
+
+1. Read the part's earlier prints.
+2. Select the printer preset "A1 purge strip" (set up below).
+3. Push the plate back against both rear stops. (Read)
+4. Wash the plate with hot water and dish soap before a large flat part. Bambu
+   names dust, grease and fingerprints as the most common cause of first-layer
+   spaghetti. (Read)
+5. Choose the brim by hand. Do not leave it on Auto.
+6. Watch the first layer, and look at the corners again after a few layers.
+
+## Where to put the part
+
+**Keep the part and its brim off X 100–165, Y 0–7.** The A1 draws a purge line at
+Y -0.5 in every print, and a second one at Y 1 when flow dynamics calibration is
+on. The first 20 mm is a fat bead, 3–4 mm wide by calculation. Studio reserves no
+space for it and gives no warning. (Files)
+
+To make Studio refuse a part there, set this up once:
+
+1. Edit the printer preset "Bambu Lab A1 0.4 nozzle" and turn on Advanced.
+2. Under Basic information > Printable space > Bed exclude area, enter
+   `100x0,165x0,165x7,100x7`.
+3. Save it as "A1 purge strip".
+
+This was tested on Studio's command line, not in its window. The window fills in the
+hollows of a part's outline, so it can also refuse a part that only reaches around
+the strip. (Files) Neither counts the brim, so check that yourself in the preview.
+The strip belongs to the start G-code dated 20260513; check it again if Bambu
+changes that.
+
+**Keep the part and its brim out of the rear right corner**, X 226–256, Y 224–256.
+If they reach in there, even with an empty part of the bounding box, the A1 stops
+checking the nozzle for blobs after layer 3. (Files)
+
+## Brim
+
+- **Auto gives a large flat part no brim.** It looks at how easily a part tips
+  over, not at warping. (Files)
+- **You get less than you type.** 2.5 mm becomes 4 lines, about 1.8 mm. (Files)
+- **2.5 mm did not hold a corner** of a 253 × 211 mm PLA frame. (Print)
+- Bambu suggests 8–10 mm where PLA corners lift, or brim ears on just those corners
+  (brim type Painted). (Read) If a part also needs its normal brim, a one-layer tab
+  at the corner should do the same. Not tried.
+
+If a corner lifts, look at what came loose. When the plastic leaves the plate, it
+needs a cleaner plate or more brim. When the steel plate leaves the magnetic bed
+with the part still on it, neither will help. (Read)
+
+## Settings for a large flat PLA part
+
+Start from "0.20mm Standard @BBL A1" and "Bambu PLA Basic @BBL A1". One print used
+all of these. It finished, but one corner still lifted. They were changed
+together with the brim and the position, so none is proven on its own.
+
+**First layer.** Slowing it down is also Bambu's advice.
+
+| Setting | Stock | Used |
+|---|---|---|
+| `initial_layer_speed` | 50 | 30 |
+| `initial_layer_infill_speed` | 105 | 50 |
+| `initial_layer_travel_acceleration` | 6000 | 3000 |
+| `textured_plate_temp_initial_layer` | 65 | 70 |
+| `close_fan_the_first_x_layers` | 1 | 3 |
+
+**Later layers.** Nothing shows that these help a low part, and they cost about
+38 minutes of a 3-hour print. Try leaving them at stock first.
+
+| Setting | Stock | Used |
+|---|---|---|
+| `inner_wall_speed` | 300 | 150 |
+| `sparse_infill_speed` | 270 | 150 |
+| `internal_solid_infill_speed` | 250 | 150 |
+| `top_surface_speed` | 200 | 150 |
+| `gap_infill_speed` | 250 | 150 |
+| `travel_speed` | 700 | 400 |
+| `default_acceleration` | 6000 | 3000 |
+| `outer_wall_acceleration` | 5000 | 2000 |
+| `travel_acceleration` | 10000 | 4000 |
+
+`outer_wall_speed` was 120 instead of 200, but the print that failed used that too.
+
+## Sources
+
+- [Bambu: warping](https://wiki.bambulab.com/en/filament-acc/filament/print-quality/warping-falling-off-collapsing)
+- [Bambu: spaghetti](https://wiki.bambulab.com/en/filament-acc/filament/print-quality/spaghetti)
+- [Bambu: cleaning the plate](https://wiki.bambulab.com/en/filament-acc/acc/pei-plate-clean-guide)
+- [Bambu: nozzle blob check](https://wiki.bambulab.com/en/a1-mini/manual/nozzle-warp-detection)
+- [A1 owner: the steel plate lifted, not the part](https://forum.bambulab.com/t/big-print-pla-warping-a1/147198)

@@ -1,7 +1,8 @@
 # uniflag-wing — design spec
 
 Successor to [uniflag](../uniflag/SPEC.md) for the same board, rail and firmware.
-All units millimetres. Status: **modelled, geometry-verified, not printed**.
+All units millimetres. Status: **printed once, in use**; see
+[PRINTS.md](PRINTS.md).
 
 ## What it changes
 
@@ -85,7 +86,7 @@ move somewhat more.
 - A loose T-nut slides down the slot, so the arm must be held until the upper
   bolt is tight.
 
-## Before the first print
+## After changing the arm
 
 `scad check` does not notice a region that starts printing in mid-air. An early
 version of the arm had one, where the back plate meets the rail, so check the
