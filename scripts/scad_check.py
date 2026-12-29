@@ -11,6 +11,7 @@ import argparse
 import concurrent.futures
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -22,6 +23,8 @@ if str(_SCRIPT_DIR) not in sys.path:
 
 import geometry_report  # noqa: E402
 import project_meta  # noqa: E402
+
+ERROR_LINE = re.compile(r"^[A-Z-]*ERROR:", re.MULTILINE)
 
 
 def default_jobs():
@@ -49,6 +52,16 @@ def _safe_filename(label):
     for ch in label:
         out.append(ch if ch.isalnum() or ch in ("-", "_", ".") else "_")
     return "".join(out)
+
+
+def rendered_empty(stl, stderr):
+    """True if OpenSCAD ran to the end and drew nothing. It calls the object empty after an error too."""
+    stl = Path(stl)
+    return (
+        (not stl.exists() or stl.stat().st_size == 0)
+        and "Current top level object is empty" in stderr
+        and not ERROR_LINE.search(stderr)
+    )
 
 
 def _sweep_define(var, val):
@@ -146,11 +159,7 @@ def _run_case(case, scad_path, tmp_dir, default_bed, material, allow_warnings):
             err_txt = proc.stderr or ""
 
             if expect_empty:
-                is_empty = (
-                    (not stl_path.exists() or stl_path.stat().st_size == 0)
-                    and "Current top level object is empty" in err_txt
-                )
-                if is_empty:
+                if rendered_empty(stl_path, err_txt):
                     return {"label": label, "ok": True, "empty": True, "reused": False, "failures": []}
                 if stl_path.exists() and stl_path.stat().st_size > 0:
                     return {

@@ -527,6 +527,25 @@ class TestScadCliEndToEnd(unittest.TestCase):
         r_bad = self._scad("verify", "fixture", "--expect-empty", "-D", 'part="collide"', "-D", "clash=true")
         self.assertEqual(r_bad.returncode, 1)
 
+        # A failed assertion also leaves OpenSCAD with an empty object: w=300 is over the bed.
+        r_crash = self._scad("verify", "fixture", "--expect-empty", "-D", 'part="collide"', "-D", "w=300")
+        self.assertEqual(r_crash.returncode, 1, r_crash.stdout)
+        self.assertIn("Assertion", r_crash.stderr)
+        r_sw_crash = self._scad("sweep", "fixture", "--sweep", "w=20,300", "-D", 'part="collide"', "--expect-empty")
+        self.assertEqual(r_sw_crash.returncode, 1, r_sw_crash.stdout)
+        self.assertIn("Assertion", r_sw_crash.stdout)
+        toml = (fix / "project.toml").read_text(encoding="utf-8")
+        (fix / "project.toml").write_text(
+            toml + '[[checks]]\nname = "crash"\ndefines = ["part=\\"collide\\"", "w=300"]\nexpect_empty = true\n',
+            encoding="utf-8",
+        )
+        r_chk_crash = self._scad("check", "fixture")
+        self.assertEqual(r_chk_crash.returncode, 1, r_chk_crash.stdout)
+        self.assertIn("PASS  check:collide", r_chk_crash.stdout)
+        self.assertIn("FAIL  check:crash", r_chk_crash.stdout)
+        self.assertIn("Assertion", r_chk_crash.stdout)
+        (fix / "project.toml").write_text(toml, encoding="utf-8")
+
         r_sw = self._scad("sweep", "fixture", "--sweep", "w=20,30,40", "-D", 'part="a"', "--expect-z0", "--expect-bodies", "1")
         self.assertEqual(r_sw.returncode, 0, r_sw.stderr + r_sw.stdout)
 

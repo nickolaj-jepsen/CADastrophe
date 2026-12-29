@@ -1022,8 +1022,7 @@ def cmd_verify(root, argv):
     err_txt = proc.stderr or ""
 
     if args.expect_empty:
-        is_empty = (not stl.exists() or stl.stat().st_size == 0) and "Current top level object is empty" in err_txt
-        if is_empty:
+        if scad_check.rendered_empty(stl, err_txt):
             if args.emit_json:
                 print(json.dumps({"ok": True, "empty": True, "scad": str(scad), "failures": []}, indent=2))
             else:
@@ -1157,10 +1156,11 @@ def cmd_sweep(root, argv):
             except Exception:
                 pass
         if args.expect_empty:
-            ok = (not stl.exists() or stl.stat().st_size == 0) and "Current top level object is empty" in (proc.stderr or "")
+            ok = scad_check.rendered_empty(stl, proc.stderr or "")
+            errs = [ln.strip() for ln in (proc.stderr or "").splitlines() if "ERROR" in ln or "WARNING" in ln]
             return {
                 "value": val, "ok": ok, "empty": ok, "time_ms": time_ms,
-                "failures": [] if ok else ["expected empty geometry"],
+                "failures": [] if ok else errs or ["expected empty geometry"],
             }
         if proc.returncode != 0 or not stl.is_file():
             errs = [ln.strip() for ln in (proc.stderr or "").splitlines() if "ERROR" in ln or "WARNING" in ln]
@@ -1233,7 +1233,7 @@ def _boolean_diff_volume(a_stl, b_stl, out_stl, tmp_dir):
         encoding="utf-8",
     )
     proc = _build_stl(scad, out_stl, allow_warnings=True)
-    if (not out_stl.exists() or out_stl.stat().st_size == 0) and "Current top level object is empty" in (proc.stderr or ""):
+    if scad_check.rendered_empty(out_stl, proc.stderr or ""):
         return 0.0
     if proc.returncode != 0 or not out_stl.is_file():
         return None
