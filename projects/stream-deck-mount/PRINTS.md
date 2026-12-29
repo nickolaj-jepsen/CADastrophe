@@ -12,6 +12,7 @@ The date is when it was reported.
   brim, `slow-first-layer`. Planned for 4 h 44 min and 191 g.
 - **Position:** as exported, centred on the plate.
 - **Saw:** it works very well. The USB cable doesn't quite fit into its groove.
+- **Saw, when mounted:** very stable on the upright.
 - **Not noted:** whether a corner lifted.
 - **Guess, the groove:** its mouth is too narrow. A 3.2 mm bore sunk 0.35 of its
   width into the sole leaves a 2.3 mm mouth, less after first-layer squish, for a
