@@ -100,6 +100,13 @@ stock value next to each one.
   about 45 minutes of a 3-hour print. Try without them first. The print that failed
   also had the outer walls at 120 mm/s.
 
+## Wide inner walls
+
+`wide-inner-walls` prints the inner walls 0.65 mm wide instead of 0.45. Three walls are
+then about as thick as four stock ones. The
+[Stream Deck strut](../projects/stream-deck-mount/PRINTS.md) was printed with it and
+works. (Print) Its strength was not compared.
+
 ## Sources
 
 - [Bambu: warping](https://wiki.bambulab.com/en/filament-acc/filament/print-quality/warping-falling-off-collapsing)

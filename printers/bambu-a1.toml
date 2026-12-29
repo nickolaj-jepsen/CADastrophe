@@ -48,3 +48,6 @@ travel_speed = 400
 default_acceleration = 3000
 outer_wall_acceleration = 2000
 travel_acceleration = 4000
+
+[settings.wide-inner-walls]
+inner_wall_line_width = 0.65
