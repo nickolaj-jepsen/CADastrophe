@@ -44,7 +44,10 @@ strut_h = 32;        // at the waist
 seat    = 3.6;       // under the washers. Thicker is hollow inside, and tightening would crush it
 
 /* [Cable] */
-cable = 3;
+cable      = 3;      // measured, about
+cable_play = 1.2;    // the groove is this much wider than the cable
+clip_bite  = 0.2;    // the clips are this much narrower
+clip_l     = 5;
 
 /* [Fit test] */
 fit_h = 18;          // the lowest slice of the tray
@@ -83,6 +86,8 @@ function sole(a, b) = height + (bed - ((a + inboard) * sin(yaw) + (b + reach) * 
 function below(a, b) = point2d(spot(a, b, sole(a, b)));
 low_c   = sole(bolt_a, 0) + 15;  // lower bolt
 
+assert(clip_bite >= 0 && clip_bite <= 0.6, "the clips would keep the cable out again");
+assert(cable_play >= 0.6, "groove too narrow to press the cable in");
 assert(strain <= 0.01, "spring leaf bends too far for PLA");
 assert(deck_thick >= 17 && deck_thick - deck_thin >= 3, "the tray is drawn for a wedge at least 17 mm thick at the logo edge");
 assert(high_c - low_c >= 40, "bolts too close together: lower the deck or raise strut_h");
@@ -245,14 +250,42 @@ module bolt_holes() {
     }
 }
 
-// The cable snaps into the sole, out of sight: in from the strut's outer side,
-// out beside the upright's inner face.
-groove  = [[50, 52], [25, 52], below(6, -34), below(-16, -14)];
-bore    = cable + 0.2;
-cable_z = bed + 0.35 * bore;
-module groove_run(d) path_sweep(circle(d = d), path3d(round_corners(groove, radius = 12, closed = false), cable_z));
-module cable_groove() groove_run(bore);
-module groove_ghost() groove_run(bore - 0.1);
+// The cable lies loose in a groove in the sole, out of sight: in from the strut's
+// outer side, out beside the upright's inner face. Only a few short clips are
+// narrower than the cable: plastic this thick doesn't give, so a groove that is
+// narrow all along keeps the cable out.
+groove   = [[50, 52], [22, 52], below(6, -44), below(-16, -26)];
+groove_w = cable + cable_play;
+clip_w   = cable - clip_bite;
+clip_z   = 0.9;                                  // top of a clip's narrow part
+clip_at  = [0.2, 0.5, 0.8];                      // along the straight middle run
+roof_z   = cable;                                // above this, a 45 degree roof with a short bridge
+cable_z  = bed + clip_z + sqrt(max(0, cable^2 - clip_w^2)) / 2; // resting on the clips
+
+// Half widths [x, z] from the sole up, mirrored to a closed outline.
+function both_sides(half) = concat(half, reverse([for (p = half) [-p.x, p.y]]));
+
+module groove_run(outline) path_sweep(outline, path3d(round_corners(groove, radius = 12, closed = false), bed), normal = UP);
+
+module cable_groove() {
+    w = groove_w / 2;
+    difference() {
+        groove_run(both_sides([[w + 0.5 + lap, -lap], [w, 0.5], [w, roof_z], [0.6, roof_z + w - 0.6]]));
+        // clips: a slope to press the cable past, and one above that prints without support
+        dir = groove[2] - groove[1];
+        c   = clip_w / 2;
+        for (t = clip_at) translate(point3d(groove[1] + t * dir, bed)) rot(from = BACK, to = point3d(dir))
+            xrot(90) linear_extrude(clip_l, center = true) for (m = [0, 1]) mirror([m, 0])
+                polygon([[c + 0.6 + 2 * lap, -2 * lap], [c, 0.6], [c, clip_z], [w + lap, clip_z + w + lap - c], [w + 3 * lap, -2 * lap]]);
+    }
+    // the way in slopes up the strut's side, so the cable bends into the groove instead of round an edge
+    ramp = 8;
+    wall = 14 + strut_w;
+    hull() for (p = [[wall - ramp, -eps], [wall + lap, ramp + lap]])
+        translate([p.x, groove[0].y, bed]) rotate([90, 0, 90]) linear_extrude(eps)
+            polygon(both_sides([[w + eps, -lap], [w + eps, roof_z + p.y], [0.6, roof_z + w - 0.6 + p.y]]));
+}
+module groove_ghost() path_sweep(circle(d = cable), path3d(round_corners(groove, radius = 12, closed = false), cable_z + 0.05));
 
 module strut(bend = 0) difference() {
     union() { strut_body(); tray(bend); }

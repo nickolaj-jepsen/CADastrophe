@@ -4,7 +4,7 @@
 title = "Stream Deck front strut"
 description = "Holds a Stream Deck Mk1 upright beside the wheel of a GT Omega PRIME Lite, reaching 16 cm forward from the upright."
 status = "wip"
-printed = true
+printed = false
 tags = ["sim-racing", "8040-profile", "stream-deck", "mount"]
 
 [print]
@@ -42,7 +42,7 @@ name = "default"
 expect_bodies = 1
 expect_euler = -2
 expect_z0 = true
-max_overhang_area = 1150
+max_overhang_area = 1000
 max_unsupported_ceiling = 1
 
 # The strut with its lip bent by the deck, against the deck, the cable, the
@@ -58,6 +58,21 @@ var = "deck_thick"
 values = [17.5, 21]
 defines = ['part="collide"']
 expect_empty = true
+
+[[sweeps]]
+name = "cable"
+var = "cable"
+values = [2.6, 3.5, 4]
+defines = ['part="collide"']
+expect_empty = true
+
+[[sweeps]]
+name = "cable-groove"
+var = "cable"
+values = [2.6, 3.5, 4]
+expect_bodies = 1
+expect_euler = -2
+expect_z0 = true
 
 [[sweeps]]
 name = "tilt"

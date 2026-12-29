@@ -2,7 +2,8 @@
 
 Ported from a Claude 3D Builds design. All units millimetres. The first strut was
 printed from that design's own mesh; a boolean diff against it leaves about 0.05% of
-the volume on either side, in skins a few hundredths thick.
+the volume on either side, in skins a few hundredths thick. Only the cable groove has
+changed since, and **that version has not been printed**.
 
 ## Interfaces
 
@@ -25,6 +26,8 @@ the volume on either side, in skins a few hundredths thick.
 | Bolts in the middle of the strut's root | With the root beside the bolts, a sideways knock bent the plate in the strength test. |
 | 3.6 under the washers | The walls from both sides meet there and it prints solid. Thicker is hollow, and tightening would crush it. |
 | Finger behind the deck | Stops the spring lip after about 5, and its thick foot holds the floor in a knock from above. |
+| Groove wider than the cable, with three short clips | The first one was narrower than the cable all along, and the cable didn't quite fit. Plastic this thick doesn't give. |
+| Groove opens on a slope up the strut's side | The cable bends in there from straight down, and would otherwise go round a sharp edge. |
 | Roof of the lower key way overhangs | It is inside the hole the key goes through, and it printed well enough to use. |
 
 ## Load estimate
@@ -35,10 +38,11 @@ upright. The target was a safety factor of 2 at 50 N.
 | 50 N | Safety factor |
 |---|---|
 | Hard press on a key | 3.5 |
-| Knock from the front | 2.9 |
-| Knock from the side | 3.3 (rough) |
+| Knock from the front | 2.8 |
+| Knock from the side | 3.4 |
 | Knock from above | 3.0 |
 
-With 3 plain walls the lowest is 2.5. The real print has 3 walls with wider inner
+With 3 plain walls the lowest is 2.25, from the front. With the first, smaller groove
+it was 2.5. The real print has 3 walls with wider inner
 lines, which the solver could not model. Leaning, creep and real impacts are not
 covered.

@@ -17,6 +17,9 @@ The date is when it was reported.
   width into the sole leaves a 2.3 mm mouth, less after first-layer squish, for a
   cable measured at about 3 mm. It is that narrow over its whole length, in plastic
   that can't give.
+- **Changed since, not printed:** the groove is 4.2 mm wide and 4.5 mm deep, with three
+  5 mm clips that leave a 2.8 mm mouth. The way in slopes up the strut's side, and the
+  way out moved forward, clear of the lower key way.
 
 ## 2026-12-28 · fit test · Bambu A1 · good
 

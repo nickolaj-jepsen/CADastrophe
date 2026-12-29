@@ -7,8 +7,9 @@ the deck 16 cm in front of the upright, above the hand that pulls the handbrake.
 
 It is made for key presses and knocks, not for leaning on.
 
-**Printed once, and it works well,** except that the USB cable doesn't quite fit its
-groove. See [PRINTS.md](PRINTS.md). The strength is still only estimated.
+**Printed once, and it works well,** except that the USB cable didn't quite fit its
+groove. The groove has been widened since, and that version has not been printed. See
+[PRINTS.md](PRINTS.md). The strength is still only estimated.
 
 ## Hardware
 
@@ -24,8 +25,8 @@ groove. See [PRINTS.md](PRINTS.md). The strength is still only estimated.
    starts to dent.
 6. Slide the deck in from above, with its cable on the outboard side, until the
    small catch clicks over its top corner.
-7. Lead the cable down behind the wing and into the groove under the strut. It comes
-   out beside the upright.
+7. Lead the cable down behind the wing and into the groove under the strut, and press
+   it past the three clips. It comes out beside the upright.
 
 To take the deck out, pull the finger tab towards you and lift.
 
@@ -35,6 +36,10 @@ Print the `fit-test` part first. It is the lowest 18 mm of the tray and takes 40
 minutes. The deck should slide in without play and without force. If it doesn't,
 change `deck_thick` and `deck_thin`, the thickness at the logo edge and at the
 opposite edge. The deck's lip makes them hard to measure, so trust the test.
+
+The groove is `cable_play` wider than `cable`, and only its clips are narrower, by
+`clip_bite`. Measure your cable before printing. As drawn, there is
+room for a 3.5 mm one too, but the clips would hold it tightly.
 
 `reach`, `inboard`, `height`, `yaw` and `tilt` place the deck. Hold a piece of
 cardboard there before you print another pose.
