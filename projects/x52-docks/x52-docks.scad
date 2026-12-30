@@ -553,6 +553,8 @@ module assembly(flying) {
 
 // A head, its washer and a straight 6 mm key, all a hair off their seat.
 module key_way(l) up(0.05) { ghost_washer(8); cylinder(d = 13, h = 9.7); cylinder(d = 7, h = l); }
+// Room for a hex head, or for a socket head on a washer.
+module brake_head() yrot(180) up(0.05) { cylinder(d = 15, h = 5.3); cylinder(d = M8_WASHER_D, h = 1.6); cylinder(d = M8_HEAD_D, h = 1.6 + M8_HEAD_H); }
 module lever_at(a) translate([pivot.x, 0, pivot.y]) yrot(-a) lever();
 
 if (part == "dock") bed_dock();
@@ -572,7 +574,7 @@ else if (part == "collide") {
         union() {
             brake_foot();
             stick_foot();
-            on_brake_bolts() yrot(180) up(0.05) cylinder(d = 15, h = 5.3);
+            on_brake_bolts() brake_head();
         }
     }
     intersection() { dock(); union() { lever_at(0); lever_at(50); on_rail_bolts() key_way(60); } }
@@ -580,7 +582,7 @@ else if (part == "collide") {
 else if (part == "collide-lift") intersection() {
     // each foot on its way straight up, with the lever open
     union() { dock(); lever_at(50); translate([0.02, -150, -80]) cube([40, 300, 80]); on_rail_bolts() up(0.05) { ghost_washer(8); cylinder(d = 13, h = 9.7); } }
-    up(lift) union() { brake_foot(); stick_foot(); on_brake_bolts() yrot(180) cylinder(d = 15, h = 5.3); }
+    up(lift) union() { brake_foot(); stick_foot(); on_brake_bolts() brake_head(); }
 }
 else if (part == "collide-throttle") {
     // the post against the rail, its bolt and key, the throttle and the strut
