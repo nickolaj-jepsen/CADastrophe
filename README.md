@@ -82,6 +82,7 @@ Reusable FDM helpers and hardware constants live in
 - **[stream-deck-mount](projects/stream-deck-mount/)** — Holds a Stream Deck Mk1 upright beside the wheel of a GT Omega PRIME Lite, reaching 16 cm forward from the upright.
 - **[uniflag](projects/uniflag/)** — Mounts a Pimoroni Cosmic Unicorn running uniflag on a GT Omega PRIME Lite upright, angled 25°.
 - **[uniflag-wing](projects/uniflag-wing/)** — Holds a Pimoroni Cosmic Unicorn on an 8040 upright, angled 25°, with open buttons and the USB cable hidden behind.
+- **[x52-docks](projects/x52-docks/)** — Swaps a Saitek X52 joystick with the handbrake on a GT Omega PRIME Lite: both drop into one dock, and the throttle has its own stand.
 <!-- projects:end -->
 
 The [gallery site](https://nickolaj-jepsen.github.io/CADastrophe/) is the

@@ -1,0 +1,153 @@
+# Metadata for the gallery site and release pipeline. `scad validate x52-docks`.
+
+[project]
+title = "X52 docks"
+description = "Swaps a Saitek X52 joystick with the handbrake on a GT Omega PRIME Lite: both drop into one dock, and the throttle has its own stand."
+status = "wip"
+printed = false
+tags = ["sim-racing", "8040-profile", "x52", "mount"]
+
+[print]
+material = "PLA"
+layer_height_mm = 0.2
+infill = "100%"
+infill_pattern = "zig-zag"
+walls = 4
+brim = "none"
+supports = false
+orientation = "As exported."
+notes = "Print the fit test first. Plain PLA, not silk, matte or lightweight. Each part has its own walls and infill."
+max_bed = [256, 256, 256]
+
+# Print this first: a slice of the pocket and one of each foot.
+[[parts]]
+name = "fit-test"
+expect_bodies = 3
+expect_z0 = true
+print = { walls = 5 }
+
+[[parts]]
+name = "lever"
+expect_bodies = 1
+expect_euler = 0
+expect_z0 = true
+max_unsupported_ceiling = 1
+
+[[parts]]
+name = "brake-foot"
+expect_bodies = 1
+expect_z0 = true
+print = { walls = 5 }
+
+[[parts]]
+name = "stick-foot"
+expect_bodies = 1
+expect_z0 = true
+print = { walls = 5 }
+
+# Print two.
+[[parts]]
+name = "throttle-post"
+expect_bodies = 1
+expect_z0 = true
+max_unsupported_ceiling = 1
+print = { walls = 3, infill = "11%", infill_pattern = "grid" }
+
+[[parts]]
+name = "throttle-strut"
+expect_bodies = 1
+expect_euler = -2
+expect_z0 = true
+max_unsupported_ceiling = 1
+print = { walls = 3, infill = "15%", infill_pattern = "grid" }
+
+[[parts]]
+name = "race"
+render_only = true
+
+[[parts]]
+name = "fly"
+render_only = true
+
+# The dock.
+[[checks]]
+name = "default"
+expect_bodies = 1
+expect_z0 = true
+
+# Both feet at home against the dock, the closed lever, the rail and all bolts,
+# and a straight key to each rail bolt.
+[[checks]]
+name = "collide"
+defines = ['part="collide"']
+expect_empty = true
+
+# The post, the strut, their bolts and keys, the rails and the throttle.
+[[checks]]
+name = "collide-throttle"
+defines = ['part="collide-throttle"']
+expect_empty = true
+
+# Each foot on its way straight up, with the lever open.
+[[sweeps]]
+name = "lift"
+var = "lift"
+values = [10, 20, 40, 60, 80]
+defines = ['part="collide-lift"']
+expect_empty = true
+
+[[sweeps]]
+name = "fit"
+var = "fit"
+values = [0.2, 0.3, 0.4]
+defines = ['part="collide"']
+expect_empty = true
+
+[[sweeps]]
+name = "throttle-holes"
+var = "hole_dx"
+values = [140, 145, 160]
+defines = ['part="collide-throttle"']
+expect_empty = true
+
+[[sweeps]]
+name = "strut-length"
+var = "strut_run"
+values = [150, 230]
+defines = ['part="throttle-strut"']
+expect_bodies = 1
+expect_z0 = true
+
+[[bom]]
+name = "M8×20 socket head bolt, 16 mm washer, and 8040 T-nut"
+qty = 7
+spec = "4 for the dock, 2 for the throttle posts, 1 for the strut"
+
+[[bom]]
+name = "M8 bolt and nut, for the handbrake's base plate"
+qty = 4
+spec = "The ones that fit the ebrake-bracket's 8 mm shelf, or M8×20 for a plate up to 6 mm"
+
+[[bom]]
+name = "M5×40 socket head bolt, washer, and lock nut"
+qty = 1
+spec = "The lever's pin"
+
+[[bom]]
+name = "Compression spring 1 × 8 × 20 mm"
+qty = 1
+spec = "Behind the lever"
+
+[[bom]]
+name = "M4 countersunk screw and lock nut"
+qty = 4
+spec = "Through the X52's own bases, about 60 mm long: measure first. A 15 mm penny washer under each of the joystick's nuts"
+
+[[bom]]
+name = "Saitek X52"
+qty = 1
+
+[[bom]]
+name = "ODDOR handbrake"
+qty = 1
+spec = "Base plate holes 35 × 86 mm"
